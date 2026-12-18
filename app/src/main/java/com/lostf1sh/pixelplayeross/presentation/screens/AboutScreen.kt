@@ -180,6 +180,7 @@ fun AboutScreen(
         id = "kakixc",
         displayName = "@kakixc",
         role = stringResource(R.string.pxl_about_maintainer_role),
+        avatarUrl = "https://github.com/kakixc.png?size=160",
         iconRes = R.drawable.round_developer_board_24,
         githubUrl = "https://github.com/kakixc",
     )

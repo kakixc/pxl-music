@@ -470,7 +470,46 @@ fun SettingsCategoryScreen(
                     modifier = Modifier.background(Color.Transparent)
                ) {
                     when (category) {
-                        SettingsCategory.LIBRARY -> {
+                        SettingsCategory.PXL_MUSIC -> {
+                            SettingsSubsection(title = stringResource(R.string.setcat_player_motion_blur_title)) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_player_motion_blur_title),
+                                    subtitle = stringResource(R.string.setcat_player_motion_blur_subtitle),
+                                    checked = uiState.interfaceAppearance.playerMotionBlur,
+                                    onCheckedChange = settingsViewModel::setPlayerMotionBlur,
+                                    leadingIcon = { Icon(Icons.Rounded.BlurOn, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_player_motion_blur", highlightKey)
+                                )
+                                if (uiState.interfaceAppearance.playerMotionBlur && isMotionBlurSupported()) {
+                                    val savedIntensity = uiState.interfaceAppearance.playerMotionBlurIntensity
+                                    var intensity by remember(savedIntensity) { mutableStateOf(savedIntensity.toFloat()) }
+                                    val label = stringResource(R.string.setcat_motion_blur_intensity)
+                                    val minimum = InterfaceAppearance.MIN_MOTION_BLUR_INTENSITY
+                                    val maximum = InterfaceAppearance.MAX_MOTION_BLUR_INTENSITY
+                                    val step = InterfaceAppearance.MOTION_BLUR_INTENSITY_STEP
+                                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                            Text(
+                                                stringResource(R.string.setcat_motion_blur_intensity_percent, intensity.roundToInt()),
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
+                                        Slider(
+                                            value = intensity,
+                                            onValueChange = { intensity = it },
+                                            valueRange = minimum.toFloat()..maximum.toFloat(),
+                                            steps = (maximum - minimum) / step - 1,
+                                            onValueChangeFinished = { settingsViewModel.setPlayerMotionBlurIntensity(intensity.roundToInt()) },
+                                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
+                                        )
+                                    }
+                                }
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.your_mix_settings_section)) {
                                 val source by settingsViewModel.yourMixSource.collectAsStateWithLifecycle(
                                     initialValue = YourMixSource.LIKED_AND_LOCAL
@@ -482,6 +521,19 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.setcat_online_services), addBottomSpace = false) {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_external_lyrics_title),
+                                    subtitle = stringResource(R.string.setcat_external_lyrics_subtitle),
+                                    checked = uiState.externalLyricsEnabled,
+                                    onCheckedChange = { settingsViewModel.setExternalLyricsEnabled(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_library_external_lyrics", highlightKey)
+                                )
+                            }
+                        }
+
+                        SettingsCategory.LIBRARY -> {
                             SettingsSubsection(title = stringResource(R.string.setcat_library_structure)) {
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_excluded_directories_title),
@@ -709,14 +761,6 @@ fun SettingsCategoryScreen(
                                 addBottomSpace = false
                             ) {
                                 SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_external_lyrics_title),
-                                    subtitle = stringResource(R.string.setcat_external_lyrics_subtitle),
-                                    checked = uiState.externalLyricsEnabled,
-                                    onCheckedChange = { settingsViewModel.setExternalLyricsEnabled(it) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_lyrics_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_library_external_lyrics", highlightKey)
-                                )
-                                SwitchSettingItem(
                                     title = stringResource(R.string.setcat_external_artist_images_title),
                                     subtitle = stringResource(R.string.setcat_external_artist_images_subtitle),
                                     checked = uiState.externalArtistImagesEnabled,
@@ -826,42 +870,6 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_player_theme", highlightKey)
                                 )
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_player_motion_blur_title),
-                                    subtitle = stringResource(R.string.setcat_player_motion_blur_subtitle),
-                                    checked = uiState.interfaceAppearance.playerMotionBlur,
-                                    onCheckedChange = settingsViewModel::setPlayerMotionBlur,
-                                    leadingIcon = { Icon(Icons.Rounded.BlurOn, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    modifier = Modifier.settingHighlight("item_appearance_player_motion_blur", highlightKey)
-                                )
-                                if (uiState.interfaceAppearance.playerMotionBlur && isMotionBlurSupported()) {
-                                    val savedIntensity = uiState.interfaceAppearance.playerMotionBlurIntensity
-                                    var intensity by remember(savedIntensity) { mutableStateOf(savedIntensity.toFloat()) }
-                                    val label = stringResource(R.string.setcat_motion_blur_intensity)
-                                    val minimum = InterfaceAppearance.MIN_MOTION_BLUR_INTENSITY
-                                    val maximum = InterfaceAppearance.MAX_MOTION_BLUR_INTENSITY
-                                    val step = InterfaceAppearance.MOTION_BLUR_INTENSITY_STEP
-                                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                            Text(
-                                                stringResource(R.string.setcat_motion_blur_intensity_percent, intensity.roundToInt()),
-                                                style = MaterialTheme.typography.labelLarge
-                                            )
-                                        }
-                                        Slider(
-                                            value = intensity,
-                                            onValueChange = { intensity = it },
-                                            valueRange = minimum.toFloat()..maximum.toFloat(),
-                                            steps = (maximum - minimum) / step - 1,
-                                            onValueChangeFinished = { settingsViewModel.setPlayerMotionBlurIntensity(intensity.roundToInt()) },
-                                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
-                                        )
-                                    }
-                                }
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_show_player_file_info_title),
                                     subtitle = stringResource(R.string.setcat_show_player_file_info_subtitle),

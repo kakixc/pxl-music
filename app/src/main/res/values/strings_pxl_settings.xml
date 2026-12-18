@@ -1,0 +1,4 @@
+<resources>
+    <string name="settings_category_pxl_music_title" translatable="false">PXL Music</string>
+    <string name="settings_category_pxl_music_subtitle">Motion Blur, Your Mix, and online lyrics</string>
+</resources>

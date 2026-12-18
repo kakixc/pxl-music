@@ -427,7 +427,7 @@ fun HomeScreen(
                             YourMixEmptyPlaceholder(
                                 onOpenSettings = {
                                     navController.navigateSafely(
-                                        Screen.SettingsCategory.createRoute("library", "item_library_your_mix_source")
+                                        Screen.SettingsCategory.createRoute("pxl_music", "item_library_your_mix_source")
                                     )
                                 }
                             )

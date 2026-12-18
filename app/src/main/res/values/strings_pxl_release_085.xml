@@ -1,0 +1,6 @@
+<resources>
+    <string-array name="pxl_changelog_085">
+        <item>Motion Blur, Your Mix, and automatic online lyrics now have a dedicated PXL Music settings section.</item>
+        <item>About now displays the maintainer’s GitHub avatar.</item>
+    </string-array>
+</resources>

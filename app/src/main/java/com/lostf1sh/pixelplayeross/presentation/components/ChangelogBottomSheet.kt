@@ -62,6 +62,12 @@ data class ChangelogVersion(
 
 private fun changelogVersions(): List<ChangelogVersion> = listOf(
     ChangelogVersion(
+        version = "0.8.5",
+        sections = listOf(
+            ChangelogSection(R.string.presentation_batch_g_changelog_sec_whats_new, R.array.pxl_changelog_085)
+        )
+    ),
+    ChangelogVersion(
         version = "0.8.4",
         sections = listOf(
             ChangelogSection(R.string.presentation_batch_g_changelog_sec_whats_new, R.array.pxl_changelog_084)

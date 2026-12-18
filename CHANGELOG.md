@@ -1,5 +1,10 @@
 # Changelog
 
+## PXL Music 0.8.5
+
+- Moved Motion Blur, Your Mix, and automatic online lyrics into a dedicated PXL Music settings section.
+- The maintainer card now displays the public GitHub avatar.
+
 ## PXL Music 0.8.4
 
 - About now lists the PXL Music maintainer separately from the PixelPlayer credits and no longer shows the upstream sponsorship card.

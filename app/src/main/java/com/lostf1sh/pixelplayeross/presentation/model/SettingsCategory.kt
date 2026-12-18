@@ -19,6 +19,12 @@ enum class SettingsCategory(
     val icon: ImageVector? = null,
     val iconRes: Int? = null
 ) {
+    PXL_MUSIC(
+        id = "pxl_music",
+        titleRes = R.string.settings_category_pxl_music_title,
+        subtitleRes = R.string.settings_category_pxl_music_subtitle,
+        iconRes = R.drawable.pxl_launcher_foreground
+    ),
     LIBRARY(
         id = "library",
         titleRes = R.string.settings_category_library_title,

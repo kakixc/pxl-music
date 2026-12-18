@@ -1,0 +1,6 @@
+<resources>
+    <string-array name="pxl_changelog_085">
+        <item>Motion Blur, Your Mix и автоматический поиск текстов перенесены в раздел настроек PXL Music.</item>
+        <item>В разделе «О приложении» показывается аватар сопровождающего с GitHub.</item>
+    </string-array>
+</resources>

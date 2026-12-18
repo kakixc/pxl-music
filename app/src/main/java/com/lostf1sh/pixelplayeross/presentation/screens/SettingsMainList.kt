@@ -42,6 +42,7 @@ internal fun ColorScheme.settingsAccentColor(tone: SettingsIconTone): Color = wh
 /** Fixed per category, so a category keeps its tone in the main list and in search results. */
 internal val SettingsCategory.iconTone: SettingsIconTone
     get() = when (this) {
+        SettingsCategory.PXL_MUSIC -> SettingsIconTone.PRIMARY
         SettingsCategory.LIBRARY -> SettingsIconTone.PRIMARY
         SettingsCategory.APPEARANCE -> SettingsIconTone.TERTIARY
         SettingsCategory.PLAYBACK -> SettingsIconTone.SECONDARY

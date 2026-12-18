@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_music_title">Музыка</string>
+    <string name="pxl_search_hint">Песни и исполнители</string>
+    <string name="pxl_liked_subtitle">Любимые треки в одном месте</string>
+    <string name="pxl_search_library">Медиатека</string>
+    <string name="pxl_online_prompt">Введи название песни или имя исполнителя и нажми «Поиск».</string>
+    <string name="pxl_online_error">Не удалось выполнить поиск. Проверь интернет или выбери другой источник.</string>
+    <string name="pxl_youtube_playback_failed">Не удалось воспроизвести трек. Повтори попытку.</string>
+    <string name="pxl_soundcloud_playback_failed">Не удалось воспроизвести трек из SoundCloud. Повтори попытку.</string>
+    <string name="pxl_artist_error">Не удалось загрузить профиль исполнителя.</string>
+    <string name="pxl_artist_empty">Нет треков, доступных для воспроизведения.</string>
+    <string name="pxl_youtube_prompt">Введи название песни или имя исполнителя и нажми «Поиск».</string>
+    <string name="pxl_online_empty">Ничего не нашлось.</string>
+    <string name="pxl_retry">Повторить</string>
+    <string name="pxl_open_on">Открыть в %1$s</string>
+    <string name="pxl_open_failed">Нет приложения, которое может открыть эту ссылку.</string>
+    <string name="pxl_back">Назад</string>
+</resources>

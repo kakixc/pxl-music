@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_artist_popular">Популярное</string>
+    <string name="pxl_artist_popular_unavailable">Не удалось загрузить популярные треки</string>
+    <string name="pxl_artist_catalogue">Все треки</string>
+    <string name="pxl_artist_catalogue_loading">Загружаем остальные треки…</string>
+    <string name="pxl_artist_catalogue_partial">Каталог загружен не полностью. «Играть всё» запустит уже загруженные треки.</string>
+    <string name="pxl_artist_catalogue_no_more">Сервис не предоставил других треков</string>
+    <string name="pxl_artist_play_all">Играть всё</string>
+    <string name="pxl_artist_follow">Подписаться</string>
+    <string name="pxl_artist_unfollow">Отписаться</string>
+    <string name="pxl_artist_follows">Подписки</string>
+    <string name="pxl_artist_follows_empty">Здесь появятся исполнители, на которых вы подпишетесь</string>
+</resources>

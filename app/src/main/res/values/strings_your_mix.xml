@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="your_mix_settings_section">Your Mix</string>
+    <string name="your_mix_settings_title">Your Mix sources</string>
+    <string name="your_mix_settings_description">Choose which songs can appear in Your Mix</string>
+    <string name="your_mix_liked_and_local">Liked + local</string>
+    <string name="your_mix_liked_only">Liked only</string>
+    <string name="your_mix_local_only">Local only</string>
+    <string name="your_mix_empty_title">Your Mix is empty</string>
+    <string name="your_mix_empty_description">No songs match your selected sources</string>
+    <string name="your_mix_open_settings">Change sources</string>
+</resources>

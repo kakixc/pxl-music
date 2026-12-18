@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_liked_streaming_mix">Streaming mix</string>
+    <string name="pxl_liked_streaming_mix_empty">Like a track from YouTube Music or SoundCloud to start a mix</string>
+    <string name="pxl_liked_streaming_mix_description">Shuffles tracks you liked from YouTube Music and SoundCloud</string>
+    <string name="pxl_liked_play_track">Play %1$s</string>
+    <string name="pxl_liked_unavailable">Your liked songs are currently unavailable</string>
+</resources>

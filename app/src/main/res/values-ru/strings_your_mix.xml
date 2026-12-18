@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="your_mix_settings_section">Ваш микс</string>
+    <string name="your_mix_settings_title">Источники вашего микса</string>
+    <string name="your_mix_settings_description">Выберите, какие песни могут попасть в ваш микс</string>
+    <string name="your_mix_liked_and_local">Лайкнутые + локальные</string>
+    <string name="your_mix_liked_only">Только лайкнутые</string>
+    <string name="your_mix_local_only">Только локальные</string>
+    <string name="your_mix_empty_title">Ваш микс пуст</string>
+    <string name="your_mix_empty_description">В выбранных источниках нет подходящих песен</string>
+    <string name="your_mix_open_settings">Изменить источники</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_online_load_more">Загрузить ещё</string>
+    <string name="pxl_online_more_error">Не удалось загрузить ещё результаты.</string>
+    <string name="pxl_online_playlist_error">Не удалось загрузить плейлист целиком.</string>
+    <string name="pxl_online_playlist_empty">В этом плейлисте нет доступных треков.</string>
+</resources>

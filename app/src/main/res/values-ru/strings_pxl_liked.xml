@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_liked_streaming_mix">Онлайн-микс</string>
+    <string name="pxl_liked_streaming_mix_empty">Добавьте трек из YouTube Music или SoundCloud в избранное, чтобы запустить микс</string>
+    <string name="pxl_liked_streaming_mix_description">Перемешивает избранные треки из YouTube Music и SoundCloud</string>
+    <string name="pxl_liked_play_track">Воспроизвести «%1$s»</string>
+    <string name="pxl_liked_unavailable">Избранные треки сейчас недоступны</string>
+</resources>

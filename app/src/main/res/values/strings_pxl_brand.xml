@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_about_attribution">An open-source music player based on PixelPlayer.</string>
+    <string name="pxl_changelog_title">PXL Music changelog</string>
+    <string name="pxl_changelog_subtitle">Release notes for PXL Music</string>
+    <string name="pxl_github_source">PXL Music on GitHub</string>
+    <string name="pxl_github_releases">PXL Music releases</string>
+    <string name="pxl_upstream_source">Upstream source code</string>
+    <string name="pxl_upstream_support">Support upstream PixelPlayer</string>
+    <string-array name="pxl_changelog_083">
+        <item>PXL Player is now PXL Music, with the rounded app mark on both launch screens.</item>
+        <item>PXL Music installs separately as pxl.pxlmusic.player. Android does not transfer local data from the old app automatically.</item>
+        <item>Find PXL Music source code and releases on GitHub from About, and report issues from the Beta screen.</item>
+    </string-array>
+    <string-array name="pxl_changelog_082">
+        <item>Rounded the launcher mark and refreshed the PXL Player name and About screen.</item>
+        <item>Improved streaming artwork, YouTube Music artist search, and online lyrics matching.</item>
+        <item>Added in-app SoundCloud playback when a full stream is available.</item>
+        <item>Added artwork and a Play action to Favorites, plus a shuffle mix for liked streaming tracks.</item>
+    </string-array>
+    <string-array name="pxl_changelog_081">
+        <item>Added in-app YouTube playback, redesigned Now Playing, and introduced Motion Blur and an updated icon.</item>
+    </string-array>
+    <string-array name="pxl_changelog_080">
+        <item>Initial PXL Player fork release with local music playback and links to online search results.</item>
+    </string-array>
+</resources>

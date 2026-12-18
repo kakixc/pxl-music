@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_online_load_more">Load more</string>
+    <string name="pxl_online_more_error">Couldn’t load more results.</string>
+    <string name="pxl_online_playlist_error">Couldn’t load the full playlist.</string>
+    <string name="pxl_online_playlist_empty">No playable tracks in this playlist.</string>
+</resources>

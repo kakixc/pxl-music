@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pxl_music_title">Music</string>
+    <string name="pxl_search_hint">Songs and artists</string>
+    <string name="pxl_liked_subtitle">Your favorite tracks in one place</string>
+    <string name="pxl_search_library">Library</string>
+    <string name="pxl_search_youtube" translatable="false">YouTube Music</string>
+    <string name="pxl_search_soundcloud" translatable="false">SoundCloud</string>
+    <string name="pxl_online_prompt">Type a song or artist and press Search.</string>
+    <string name="pxl_online_error">Search failed. Check your connection or try a different source.</string>
+    <string name="pxl_youtube_playback_failed">Couldn’t play this track. Try again.</string>
+    <string name="pxl_soundcloud_playback_failed">Couldn’t play this track on SoundCloud. Try again.</string>
+    <string name="pxl_artist_error">Couldn’t load this artist.</string>
+    <string name="pxl_artist_empty">No playable songs found.</string>
+    <string name="pxl_youtube_prompt">Type a song or artist and press Search.</string>
+    <string name="pxl_online_empty">No tracks found.</string>
+    <string name="pxl_retry">Retry</string>
+    <string name="pxl_open_on">Open in %1$s</string>
+    <string name="pxl_open_failed">No app could open this link.</string>
+    <string name="pxl_back">Back</string>
+</resources>

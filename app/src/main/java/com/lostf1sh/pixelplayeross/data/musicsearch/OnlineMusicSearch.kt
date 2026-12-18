@@ -34,6 +34,12 @@ internal data class OnlineTrack(
     val artistRef: OnlineArtistRef? = null,
 )
 
+internal fun OnlineTrack.roomSongId(source: MusicSearchSource): Long? = when (source) {
+    MusicSearchSource.YOUTUBE_MUSIC -> youtubeVideoId?.let(YouTubeMusicPlayback::roomId)
+    MusicSearchSource.SOUNDCLOUD -> soundCloudTrackId?.let(SoundCloudPlayback::roomId)
+    MusicSearchSource.LIBRARY -> null
+}
+
 internal data class OnlineArtist(val browseId: String, val name: String, val artwork: String?)
 
 internal data class OnlineArtistProfile(

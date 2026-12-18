@@ -6,6 +6,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -314,7 +316,8 @@ fun LibraryAlbumsTab(
                             LazyColumn(
                                 modifier = Modifier
                                     .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 24.dp, 14.dp), bottom = 6.dp)
-                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
+                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                                    .scrollMotionBlur(),
                                 state = activeListState,
                                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -384,7 +387,8 @@ fun LibraryAlbumsTab(
                             LazyVerticalGrid(
                                 modifier = Modifier
                                     .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeGridState.canScrollForward || activeGridState.canScrollBackward), 24.dp, 14.dp), bottom = 6.dp)
-                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
+                                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                                    .scrollMotionBlur(),
                                 state = activeGridState,
                                 columns = GridCells.Fixed(albumGridColumns),
                                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),

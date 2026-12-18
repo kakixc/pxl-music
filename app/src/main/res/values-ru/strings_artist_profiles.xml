@@ -9,6 +9,10 @@
     <string name="pxl_artist_play_all">Играть всё</string>
     <string name="pxl_artist_follow">Подписаться</string>
     <string name="pxl_artist_unfollow">Отписаться</string>
+    <string name="pxl_artist_following_status">Вы подписаны</string>
     <string name="pxl_artist_follows">Подписки</string>
     <string name="pxl_artist_follows_empty">Здесь появятся исполнители, на которых вы подпишетесь</string>
+    <string name="pxl_track_playing">Текущий трек, воспроизводится</string>
+    <string name="pxl_track_paused">Текущий трек, на паузе</string>
+    <string name="pxl_track_like_error">Не удалось обновить отметку «Нравится»</string>
 </resources>

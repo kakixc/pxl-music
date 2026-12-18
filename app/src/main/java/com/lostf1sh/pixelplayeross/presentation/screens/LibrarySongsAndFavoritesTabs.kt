@@ -438,8 +438,6 @@ fun LibrarySongsTabPaginated(
                                 val song = paginatedSongs[index]
                                 val itemShape = getSegmentedItemShape(index, paginatedSongs.itemCount)
                                 if (song != null) {
-                                    val isPlayingThisSong = song.id == stablePlayerState.currentSong?.id && stablePlayerState.isPlaying
-
                                     val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
                                         { songFromListItem -> onMoreOptionsClick(songFromListItem) }
                                     }
@@ -447,11 +445,9 @@ fun LibrarySongsTabPaginated(
                                         { playerViewModel.showAndPlaySongFromLibrary(song) }
                                     }
 
-                                    EnhancedSongListItem(
+                                    LibraryPlaybackAwareSongItem(
                                         song = song,
-                                        isPlaying = isPlayingThisSong,
-                                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                                        isLoading = false,
+                                        playerViewModel = playerViewModel,
                                         customShape = itemShape,
                                         onMoreOptionsClick = rememberedOnMoreOptionsClick,
                                         onClick = rememberedOnClick

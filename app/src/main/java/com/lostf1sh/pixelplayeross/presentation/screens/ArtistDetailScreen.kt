@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import com.lostf1sh.pixelplayeross.presentation.components.albumTitleMarquee
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -114,7 +116,6 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.utils.formatSongCount
 import com.lostf1sh.pixelplayeross.utils.shapes.RoundedStarShape
 import kotlinx.coroutines.launch
-import com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSongListItem
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.delay
@@ -474,7 +475,8 @@ fun ArtistDetailScreen(
                         state = lazyListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .offset { IntOffset(0, listOffsetPx()) },
+                            .offset { IntOffset(0, listOffsetPx()) }
+                            .scrollMotionBlur(),
                         contentPadding = PaddingValues(
                             top = listTopPadding,
                             start = 16.dp,
@@ -591,11 +593,10 @@ fun ArtistDetailScreen(
                                             )
                                             .padding(end = scrollbarInset),
                                         song = song,
+                                        playerViewModel = playerViewModel,
                                         songIndex = songIndex,
                                         songCount = section.songs.size,
                                         isLastSection = isLastSection,
-                                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                                        isPlaying = stablePlayerState.isPlaying,
                                         isSelected = song.id in selection.keys,
                                         isSelectionMode = isSelectionMode,
                                         onSelectSong = {
@@ -976,11 +977,10 @@ private fun CollapsibleAlbumSectionHeader(
 private fun ArtistAlbumSectionSongItem(
     modifier: Modifier = Modifier,
     song: Song,
+    playerViewModel: PlayerViewModel,
     songIndex: Int,
     songCount: Int,
     isLastSection: Boolean,
-    isCurrentSong: Boolean,
-    isPlaying: Boolean,
     isSelected: Boolean,
     isSelectionMode: Boolean,
     onSelectSong: () -> Unit,
@@ -1021,11 +1021,10 @@ private fun ArtistAlbumSectionSongItem(
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            EnhancedSongListItem(
+            LibraryPlaybackAwareSongItem(
                 modifier = Modifier.fillMaxWidth(),
                 song = song,
-                isCurrentSong = isCurrentSong,
-                isPlaying = isPlaying,
+                playerViewModel = playerViewModel,
                 isSelected = isSelected,
                 isSelectionMode = isSelectionMode,
                 onLongPress = onSelectSong,

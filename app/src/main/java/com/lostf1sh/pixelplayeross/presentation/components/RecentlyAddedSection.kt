@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import androidx.compose.foundation.gestures.Orientation
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -97,7 +99,7 @@ fun RecentlyAddedSection(
 
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().scrollMotionBlur(Orientation.Horizontal),
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {

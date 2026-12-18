@@ -39,6 +39,7 @@ val LocalPixelPlayerAmoledTheme = staticCompositionLocalOf { false }
 val LocalShowScrollbar = staticCompositionLocalOf { true }
 internal val LocalUseSystemFont = staticCompositionLocalOf { false }
 internal val LocalPlayerMotionBlur = compositionLocalOf { false }
+internal val LocalPlayerMotionBlurIntensity = compositionLocalOf { InterfaceAppearance.DEFAULT_MOTION_BLUR_INTENSITY }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -214,6 +215,7 @@ fun PixelPlayerTheme(
         LocalDensity provides interfaceDensity,
         LocalUseSystemFont provides interfaceAppearance.useSystemFont,
         LocalPlayerMotionBlur provides interfaceAppearance.playerMotionBlur,
+        LocalPlayerMotionBlurIntensity provides interfaceAppearance.playerMotionBlurIntensity,
         LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
         LocalPixelPlayerAmoledTheme provides isAmoled
     ) {

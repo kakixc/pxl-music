@@ -23,6 +23,10 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,13 +71,39 @@ class CloudOfflineRepository @Inject constructor(
     fun observe(song: Song): Flow<OfflineDownload?> = observe(song.contentUriString)
 
     fun observe(sourceUri: String): Flow<OfflineDownload?> =
-        dao.observeBySourceUri(sourceUri).map { it?.toModel() }
+        dao.observeBySourceUri(sourceUri).map { it?.toVerifiedModel() }.flowOn(Dispatchers.IO)
 
     fun observeCompleted(): Flow<List<OfflineDownload>> =
         dao.observeCompleted().map { rows -> rows.map(OfflineTrackEntity::toModel) }
 
     fun observeAll(): Flow<List<OfflineDownload>> =
         dao.observeAll().map { rows -> rows.map(OfflineTrackEntity::toModel) }
+
+    fun observePlaylist(songs: List<Song>): Flow<PlaylistOfflineState> = flow {
+        val playlistUris = downloadCandidates(songs).mapTo(hashSetOf(), Song::contentUriString)
+        val availableLocalUris = findReadableLocalUris(songs)
+        emitAll(dao.observeAll().map { rows ->
+            val downloads = rows.asSequence().filter { it.sourceUri in playlistUris }
+                .mapNotNull(OfflineTrackEntity::toVerifiedModel).toList()
+            summarizePlaylistOffline(songs, downloads, availableLocalUris)
+        })
+    }.flowOn(Dispatchers.IO)
+
+    suspend fun selectOfflinePlaylist(songs: List<Song>): List<Song> = withContext(Dispatchers.IO) {
+        val savedUris = downloadCandidates(songs).map(Song::contentUriString)
+            .chunked(QUEUE_BATCH_SIZE)
+            .flatMap { dao.getBySourceUris(it) }
+            .filter { it.state == OfflineDownloadStatus.COMPLETE.storageValue && it.hasCompleteFile() }
+            .mapTo(hashSetOf(), OfflineTrackEntity::sourceUri)
+        selectOfflinePlaylistSongs(songs, savedUris + findReadableLocalUris(songs))
+    }
+
+    private fun findReadableLocalUris(songs: List<Song>): Set<String> = songs.asSequence()
+        .map(Song::contentUriString).distinct().filter(::isLocalPlaybackUri)
+        .filter { uri ->
+            runCatching { context.contentResolver.openAssetFileDescriptor(Uri.parse(uri), "r")?.use { true } }
+                .getOrNull() == true
+        }.toSet()
 
     suspend fun enqueue(song: Song) {
         enqueueAll(listOf(song))
@@ -90,8 +120,7 @@ class CloudOfflineRepository @Inject constructor(
                     val sourceUri = song.contentUriString
                     val provider = providerFor(sourceUri) ?: return@mapNotNull null
                     val existing = existingByUri[sourceUri]
-                    val completedFileAvailable = existing?.localPath?.let(::File)
-                        ?.let { it.isFile && it.length() > 0L } == true
+                    val completedFileAvailable = existing?.hasCompleteFile() == true
                     if (!shouldStartNewAttempt(existing?.state, completedFileAvailable)) {
                         return@mapNotNull null
                     }
@@ -142,6 +171,21 @@ class CloudOfflineRepository @Inject constructor(
         }
     }
 
+    /** WorkManager restores accepted requests; repair rows committed before it accepted the work. */
+    suspend fun restorePending() = withContext(Dispatchers.IO) {
+        mutationMutex.withLock {
+            val pending = dao.getPending()
+            if (pending.isEmpty()) return@withLock
+            val activeTags = workManager.getWorkInfosByTagFlow(CloudTrackDownloadWorker.TAG).first()
+                .filterNot { it.state.isFinished }
+                .map { it.tags }
+            val missing = findMissingDownloadWork(pending, activeTags)
+            for (batch in missing.chunked(QUEUE_BATCH_SIZE)) {
+                workManager.enqueue(batch.map { downloadRequest(it.downloadId, it.attemptId, it.sourceUri) }).await()
+            }
+        }
+    }
+
     suspend fun retry(sourceUri: String) = withContext(Dispatchers.IO) {
         mutationMutex.withLock {
             val existing = dao.getBySourceUri(sourceUri) ?: return@withLock
@@ -156,22 +200,27 @@ class CloudOfflineRepository @Inject constructor(
                 attemptId = attemptId,
                 sourceUri = sourceUri
             )
-            dao.upsert(
-                existing.copy(
-                    attemptId = attemptId,
-                    localPath = null,
-                    state = OfflineDownloadStatus.QUEUED.storageValue,
-                    bytesDownloaded = 0L,
-                    totalBytes = null,
-                    updatedAt = System.currentTimeMillis(),
-                    errorMessage = null
+            withContext(NonCancellable) {
+                dao.upsert(
+                    existing.copy(
+                        attemptId = attemptId,
+                        localPath = null,
+                        state = OfflineDownloadStatus.QUEUED.storageValue,
+                        bytesDownloaded = 0L,
+                        totalBytes = null,
+                        updatedAt = System.currentTimeMillis(),
+                        errorMessage = null
+                    )
                 )
-            )
-            workManager.enqueueUniqueWork(
-                workName(existing.downloadId),
-                ExistingWorkPolicy.REPLACE,
-                request
-            ).await()
+                try {
+                    workManager.enqueueUniqueWork(
+                        workName(existing.downloadId), ExistingWorkPolicy.REPLACE, request
+                    ).await()
+                } catch (error: Exception) {
+                    dao.upsert(existing)
+                    throw error
+                }
+            }
         }
     }
 
@@ -199,10 +248,10 @@ class CloudOfflineRepository @Inject constructor(
         val entity = dao.getBySourceUri(sourceUri) ?: return@withContext null
         if (entity.state != OfflineDownloadStatus.COMPLETE.storageValue) return@withContext null
         val file = entity.localPath?.let(::File)
-        if (file?.isFile == true && file.length() > 0L) {
+        if (file != null && entity.hasCompleteFile()) {
             Uri.fromFile(file)
         } else {
-            dao.deleteBySourceUri(sourceUri)
+            dao.deleteBySourceUriForAttempt(sourceUri, entity.attemptId)
             null
         }
     }
@@ -231,6 +280,21 @@ class CloudOfflineRepository @Inject constructor(
                 .joinToString("") { "%02x".format(it) }
 
         fun workName(downloadId: String): String = "cloud_track_download_$downloadId"
+
+        internal fun attemptWorkTag(attemptId: String) = "cloud_download_attempt_$attemptId"
+
+        internal fun findMissingDownloadWork(
+            pending: List<OfflineTrackEntity>,
+            activeTags: List<Set<String>>
+        ): List<OfflineTrackEntity> {
+            val currentAttemptTags = activeTags.flatten().toSet()
+            // Requests from before attempt-specific tagging still carry the track tag.
+            val legacyTags = activeTags.filter { tags -> tags.none { it.startsWith("cloud_download_attempt_") } }
+                .flatten().toSet()
+            return pending.filter { row ->
+                attemptWorkTag(row.attemptId) !in currentAttemptTags && workName(row.downloadId) !in legacyTags
+            }
+        }
 
         /**
          * Album, playlist, and selection actions can all target the same track. Preserve an
@@ -279,10 +343,17 @@ class CloudOfflineRepository @Inject constructor(
                 CloudTrackDownloadWorker.KEY_SOURCE_URI to sourceUri
             )
         )
-        .addTag(CloudTrackDownloadWorker.TAG)
-        .addTag(workName(downloadId))
-        .build()
+    .addTag(CloudTrackDownloadWorker.TAG)
+    .addTag(workName(downloadId))
+    .addTag(attemptWorkTag(attemptId))
+    .build()
 }
+
+private fun OfflineTrackEntity.hasCompleteFile(): Boolean = localPath?.let(::File)
+    ?.let { it.isFile && it.length() > 0L } == true
+
+private fun OfflineTrackEntity.toVerifiedModel(): OfflineDownload? =
+    if (state == OfflineDownloadStatus.COMPLETE.storageValue && !hasCompleteFile()) null else toModel()
 
 private fun OfflineTrackEntity.toModel() = OfflineDownload(
     downloadId = downloadId,

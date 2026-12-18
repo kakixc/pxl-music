@@ -300,7 +300,8 @@ fun PlaylistItems(
             modifier = Modifier
                 .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
                 .fillMaxSize()
-                .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
+                .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                .scrollMotionBlur(),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
@@ -387,7 +388,8 @@ private fun PlaylistGridItems(
             modifier = Modifier
                 .padding(start = 12.dp, end = animatedScrollbarInset(showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
                 .fillMaxSize()
-                .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
+                .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                .scrollMotionBlur(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)

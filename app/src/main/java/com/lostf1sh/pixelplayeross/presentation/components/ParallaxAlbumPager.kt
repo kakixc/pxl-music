@@ -58,7 +58,7 @@ fun ParallaxAlbumPager(
 
     HorizontalPager(
         state = state,
-        modifier = modifier.semantics { role = Role.Carousel },
+        modifier = modifier.semantics { role = Role.Carousel }.pagerMotionBlur(state),
         contentPadding = PaddingValues(horizontal = layout.sidePadding),
         pageSize = layout.pageWidth?.let { PageSize.Fixed(it) } ?: PageSize.Fill,
         pageSpacing = itemSpacing,

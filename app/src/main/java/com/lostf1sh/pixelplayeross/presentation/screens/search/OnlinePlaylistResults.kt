@@ -42,6 +42,7 @@ import com.lostf1sh.pixelplayeross.data.musicsearch.OnlinePage
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlinePlaylist
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack
 import com.lostf1sh.pixelplayeross.data.musicsearch.orderedArtistTracks
+import com.lostf1sh.pixelplayeross.data.musicsearch.roomSongId
 
 internal class OnlinePaging {
     var pending by mutableStateOf<OnlineCursor?>(null)
@@ -109,6 +110,7 @@ internal fun OnlinePlaylistProfile(
     playError: Int,
     onBack: () -> Unit,
     onPlay: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
+    trackControls: OnlineTrackControls,
 ) {
     var queue by remember { mutableStateOf(emptyList<OnlineTrack>()) }
     var next by remember { mutableStateOf<OnlineCursor?>(null) }
@@ -135,7 +137,7 @@ internal fun OnlinePlaylistProfile(
         loading = false
     }
     PlaylistProfileContent(playlist, queue, loading, finished, topPadding, playError, onBack,
-        onRetry = if (repeatedCursor) null else { { retry++ } }, onPlay = onPlay)
+        onRetry = if (repeatedCursor) null else { { retry++ } }, onPlay = onPlay, trackControls = trackControls)
 }
 
 @Composable
@@ -149,6 +151,7 @@ private fun PlaylistProfileContent(
     onBack: () -> Unit,
     onRetry: (() -> Unit)?,
     onPlay: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
+    trackControls: OnlineTrackControls,
 ) {
     Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = topPadding)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
@@ -172,8 +175,10 @@ private fun PlaylistProfileContent(
                         }
                     }
                 }
-                items(queue, key = { it.url }) { track ->
-                    TrackRow(track, track == pending, track == failedTrack, playError) { requestPlay(track, true) }
+                items(queue, key = { it.roomSongId(playlist.source)?.toString() ?: it.url }) { track ->
+                    TrackRow(playlist.source, track, track == pending, track == failedTrack, playError, trackControls) {
+                        requestPlay(track, true)
+                    }
                 }
                 item {
                     when {

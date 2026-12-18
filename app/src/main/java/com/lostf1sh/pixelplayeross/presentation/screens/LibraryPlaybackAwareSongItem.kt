@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSongListItem
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowLikeButton
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowPlaybackButton
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -46,11 +48,16 @@ internal fun LibraryPlaybackAwareSongItem(
                 val isCurrentSong = state.currentSong?.id == song.id
                 LibrarySongPlaybackUiState(
                     isCurrentSong = isCurrentSong,
-                    isPlaying = isCurrentSong && state.isPlaying
+                    isPlaying = isCurrentSong && (state.isPlaying || (state.isBuffering && state.playWhenReady))
                 )
             }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = LibrarySongPlaybackUiState())
+
+    val isLiked by remember(song.id, playerViewModel) {
+        playerViewModel.favoriteSongIds.map { song.id in it }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = song.id in playerViewModel.favoriteSongIds.value)
+    val playOrToggle = { if (!playerViewModel.toggleCurrentSongPlayback(song.id)) onClick() }
 
     EnhancedSongListItem(
         modifier = modifier,
@@ -67,6 +74,10 @@ internal fun LibraryPlaybackAwareSongItem(
         onLongPress = onLongPress,
         onSwipeToQueue = onSwipeToQueue,
         onMoreOptionsClick = onMoreOptionsClick,
-        onClick = onClick
+        onClick = playOrToggle,
+        trailingControls = {
+            if (playbackUiState.isCurrentSong) SongRowPlaybackButton(true, playbackUiState.isPlaying, playOrToggle)
+            SongRowLikeButton(isLiked) { playerViewModel.toggleFavoriteSpecificSong(song) }
+        },
     )
 }

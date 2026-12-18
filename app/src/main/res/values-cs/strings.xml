@@ -256,11 +256,11 @@
     <string name="cloud_download_batch_queued">Stahování ve frontě: %1$d</string>
     <string name="cloud_download_batch_failed">Do fronty se nepodařilo zařadit všechna stahování z cloudu. Už zařazené skladby najdete v přehledu stažených souborů.</string>
     <string name="cloud_download_export_folder_title">Složka pro export</string>
-    <string name="cloud_download_export_folder_description">Kopie pro offline poslech zůstávají vždy v soukromém úložišti PXL Musicu. Vyberte složku, například Hudba, pokud chcete ukládat i samostatné kopie nově stažených skladeb.</string>
-    <string name="cloud_download_export_folder_selected">Kopie se ukládají do: %1$s</string>
+    <string name="cloud_download_export_folder_description">Stažené skladby zůstávají v PXL Musicu. Vyberte složku pro ručně exportované kopie.</string>
+    <string name="cloud_download_export_folder_selected">Složka exportu: %1$s</string>
     <string name="cloud_download_export_choose_folder">Vybrat složku</string>
     <string name="cloud_download_export_change_folder">Změnit složku</string>
-    <string name="cloud_download_export_disable">Přestat ukládat kopie</string>
+    <string name="cloud_download_export_disable">Zrušit výběr složky exportu</string>
     <string name="cloud_download_export_folder_failed">Tuto složku nelze použít. Vyberte složku s oprávněním k zápisu.</string>
     <string name="cloud_download_export_copy">Exportovat kopii</string>
     <string name="cloud_download_export_completed">Kopie byla uložena do složky pro export.</string>

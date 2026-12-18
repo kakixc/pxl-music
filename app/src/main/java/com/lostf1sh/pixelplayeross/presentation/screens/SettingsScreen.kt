@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
 import androidx.activity.compose.BackHandler
@@ -258,7 +260,7 @@ fun SettingsScreen(
                     bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().scrollMotionBlur()
         ) {
             // Persistent docked search bar
             item {

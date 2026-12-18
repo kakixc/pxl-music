@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -87,7 +89,7 @@ internal fun LikedMusicScreen(playerViewModel: PlayerViewModel, bottomPadding: D
         )
     }) { insets ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
+            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()).scrollMotionBlur(),
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp, top = 8.dp,

@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowPlaybackButton
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -792,7 +794,8 @@ fun QueueBottomSheet(
                                     } else {
                                         Modifier.nestedScroll(listDragConnection)
                                     }
-                                ),
+                                )
+                                .scrollMotionBlur(),
                             userScrollEnabled = !(isReordering || reorderHandleInUse),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(
@@ -1931,7 +1934,8 @@ fun QueuePlaylistSongItem(
     swipeStateIdentity: Long = 0L,
     onDismissSong: () -> Unit = {},
     isFromPlaylist: Boolean,
-    selectionChecked: Boolean? = null
+    selectionChecked: Boolean? = null,
+    trailingControls: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -1954,7 +1958,14 @@ fun QueuePlaylistSongItem(
         label = "elevationAnimation"
     )
 
-    val backgroundColor = if (selectionChecked == true) colors.secondaryContainer else colors.surfaceContainerLowest
+    val showTrackControls = trailingControls != null && selectionChecked == null &&
+        !isReorderModeEnabled && !isRemoveButtonVisible
+    val highlightCurrent = isCurrentSong && trailingControls != null && selectionChecked != true
+    val backgroundColor = when {
+        selectionChecked == true -> colors.secondaryContainer
+        highlightCurrent -> colors.primaryContainer
+        else -> colors.surfaceContainerLowest
+    }
     val mvContainerColor = if (isCurrentSong) colors.tertiaryContainer else colors.surfaceContainerHigh
     val mvContentColor = if (isCurrentSong) colors.onTertiaryContainer else colors.onSurface
     val hapticView = LocalView.current
@@ -2071,6 +2082,7 @@ fun QueuePlaylistSongItem(
                 ),
             shape = itemShape,
             color = backgroundColor,
+            contentColor = if (highlightCurrent) colors.onPrimaryContainer else colors.onSurface,
             tonalElevation = elevation,
             shadowElevation = elevation
         ) {
@@ -2124,18 +2136,21 @@ fun QueuePlaylistSongItem(
                     Column(Modifier.weight(1f)) {
                         Text(
                             song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = if (isCurrentSong) colors.primary else colors.onSurface,
+                            color = if (highlightCurrent) colors.onPrimaryContainer else if (isCurrentSong) colors.primary else colors.onSurface,
                             fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Normal,
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
                             song.displayArtist, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
+                            color = if (highlightCurrent) colors.onPrimaryContainer else if (isCurrentSong) colors.primary else colors.onSurfaceVariant
                         )
                     }
 
-                    if (isCurrentSong && selectionChecked == null) {
+                    if (showTrackControls) {
+                        if (isCurrentSong) SongRowPlaybackButton(true, isPlaying == true, onClick)
+                        trailingControls?.invoke()
+                    } else if (isCurrentSong && selectionChecked == null) {
                         if (isPlaying != null) {
                             PlayingEqIcon(
                                 modifier = Modifier

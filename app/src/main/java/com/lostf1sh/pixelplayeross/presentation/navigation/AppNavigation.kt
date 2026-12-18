@@ -494,10 +494,16 @@ fun AppNavigation(
                 val ref = remember(songId) { playerViewModel.onlineArtistForSong(songId) }
                 if (ref != null) {
                     ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                        val playback by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+                        val likedIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
                         com.lostf1sh.pixelplayeross.presentation.screens.search.OnlineArtistRoute(
                             ref = ref,
                             topPadding = paddingValues.calculateTopPadding(),
                             bottomPadding = paddingValues.calculateBottomPadding(),
+                            trackControls = com.lostf1sh.pixelplayeross.presentation.screens.search.OnlineTrackControls(
+                                playback, likedIds, playerViewModel::toggleCurrentSongPlayback,
+                                playerViewModel::toggleOnlineFavorite,
+                            ),
                             onPlay = { tracks, selected, ordered ->
                                 when (ref.source) {
                                     com.lostf1sh.pixelplayeross.data.musicsearch.MusicSearchSource.YOUTUBE_MUSIC ->

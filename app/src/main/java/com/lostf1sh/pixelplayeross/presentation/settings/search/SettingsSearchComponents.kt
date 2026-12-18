@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.search
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -94,7 +96,7 @@ fun SettingsSearchResultsContent(
     LazyColumn(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize().scrollMotionBlur()
     ) {
         // Group items by category across all sections
         val seenKeys = mutableSetOf<String>()

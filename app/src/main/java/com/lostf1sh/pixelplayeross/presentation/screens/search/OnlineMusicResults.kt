@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens.search
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
@@ -9,10 +11,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -34,6 +42,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,6 +79,10 @@ import com.lostf1sh.pixelplayeross.data.musicsearch.OnlineCursor
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlinePage
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlinePlaylist
 import com.lostf1sh.pixelplayeross.data.musicsearch.orderedArtistTracks
+import com.lostf1sh.pixelplayeross.data.musicsearch.roomSongId
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowLikeButton
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowPlaybackButton
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -90,7 +104,11 @@ internal fun MusicSearchSourceChips(
                 })
             }
         }
-        TextButton(onClick = onOpenFollowing) { Text(stringResource(R.string.pxl_artist_follows)) }
+        FilledTonalButton(onClick = onOpenFollowing) {
+            Icon(Icons.Rounded.People, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.pxl_artist_follows))
+        }
     }
 }
 
@@ -107,11 +125,28 @@ internal sealed interface LoadState<out T> {
     data class Ready<T>(val value: T) : LoadState<T>
 }
 
+internal data class OnlineTrackControls(
+    val currentSongId: String?,
+    val isPlaying: Boolean,
+    val likedIds: Set<String>,
+    val onToggleCurrent: (String) -> Boolean,
+    val onToggleLike: (MusicSearchSource, OnlineTrack) -> Unit,
+) {
+    constructor(
+        state: StablePlayerState,
+        likedIds: Set<String>,
+        onToggleCurrent: (String) -> Boolean,
+        onToggleLike: (MusicSearchSource, OnlineTrack) -> Unit,
+    ) : this(state.currentSong?.id, state.isPlaying || (state.isBuffering && state.playWhenReady), likedIds,
+        onToggleCurrent, onToggleLike)
+}
+
 @Composable
 internal fun OnlineMusicResults(
     source: MusicSearchSource,
     query: String,
     bottomPadding: Dp,
+    trackControls: OnlineTrackControls,
     onPlayYouTubeMusic: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
     onPlaySoundCloud: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
     artistProfile: OnlineArtistRef?,
@@ -165,11 +200,11 @@ internal fun OnlineMusicResults(
         if (artistProfile != null) {
             key(artistProfile.key) {
                 OnlineArtistProfileScreen(search, artistProfile, profileTopPadding, playError, isFollowed,
-                    onCloseArtist, onToggleFollow, play)
+                    onCloseArtist, onToggleFollow, play, trackControls)
             }
         } else if (playlistProfile != null) {
             key(playlistProfile.source, playlistProfile.id) {
-                OnlinePlaylistProfile(search, playlistProfile, profileTopPadding, playError, onClosePlaylist, play)
+                OnlinePlaylistProfile(search, playlistProfile, profileTopPadding, playError, onClosePlaylist, play, trackControls)
             }
         } else Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight()) {
             PrimaryTabRow(selectedTabIndex = if (playlistsSelected) 1 else 0) {
@@ -189,7 +224,7 @@ internal fun OnlineMusicResults(
                     } else {
                         LazyColumn(
                             state = playlistListState,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().scrollMotionBlur(),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -215,7 +250,7 @@ internal fun OnlineMusicResults(
                         TrackPlayback(state.value.tracks, play) { pending, failed, requestPlay ->
                             LazyColumn(
                                 state = songListState,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().scrollMotionBlur(),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -226,8 +261,10 @@ internal fun OnlineMusicResults(
                                     }
                                     if (state.value.tracks.isNotEmpty()) item { SectionLabel(R.string.library_tab_songs) }
                                 }
-                                items(state.value.tracks, key = { it.url }) { track ->
-                                    TrackRow(track, track == pending, track == failed, playError) { requestPlay(track, false) }
+                                items(state.value.tracks, key = { it.roomSongId(source)?.toString() ?: it.url }) { track ->
+                                    TrackRow(source, track, track == pending, track == failed, playError, trackControls) {
+                                        requestPlay(track, false)
+                                    }
                                 }
                                 state.value.next?.let { cursor ->
                                     item { PageFooter(songPaging, cursor) }
@@ -282,6 +319,7 @@ internal fun OnlineArtistRoute(
     ref: OnlineArtistRef,
     topPadding: Dp,
     bottomPadding: Dp,
+    trackControls: OnlineTrackControls,
     onPlay: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -295,7 +333,7 @@ internal fun OnlineArtistRoute(
         key(ref.key) {
             OnlineArtistProfileScreen(search, ref, topPadding, playError, isFollowed, onBack, { updated ->
                 isFollowed = store.setFollowed(updated, !isFollowed).any { it.key == updated.key }
-            }, onPlay)
+            }, onPlay, trackControls)
         }
     }
 }
@@ -310,6 +348,7 @@ private fun OnlineArtistProfileScreen(
     onBack: () -> Unit,
     onToggleFollow: (OnlineArtistRef) -> Unit,
     onPlay: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
+    trackControls: OnlineTrackControls,
 ) {
     var profileRetry by remember { mutableStateOf(0) }
     var profile by remember { mutableStateOf<LoadState<OnlineArtistProfile>>(LoadState.Loading) }
@@ -359,15 +398,16 @@ private fun OnlineArtistProfileScreen(
     val artist = ready?.artist ?: ref.artist
     val popular = ready?.popular.orEmpty()
     val queue = remember(ref.source, popular, catalogue) { orderedArtistTracks(ref.source, popular, catalogue) }
-    ArtistProfileContent(artist, popular, catalogue, queue, profile == LoadState.Loading, profile == LoadState.Error,
+    ArtistProfileContent(ref.source, artist, popular, catalogue, queue, profile == LoadState.Loading, profile == LoadState.Error,
         pageLoading, pageFailed, ready?.popularUnavailable == true, isFollowed, topPadding, playError, onBack,
         { if (profile == LoadState.Error) profileRetry++ else pageRetry++ },
-        { onToggleFollow(ref.copy(artist = artist)) }, onPlay)
+        { onToggleFollow(ref.copy(artist = artist)) }, onPlay, trackControls)
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ArtistProfileContent(
+    source: MusicSearchSource,
     artist: OnlineArtist,
     popular: List<OnlineTrack>,
     catalogue: List<OnlineTrack>,
@@ -384,6 +424,7 @@ private fun ArtistProfileContent(
     onRetry: () -> Unit,
     onToggleFollow: () -> Unit,
     onPlay: suspend (List<OnlineTrack>, OnlineTrack, Boolean) -> Unit,
+    trackControls: OnlineTrackControls,
 ) {
     Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(top = topPadding)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
@@ -391,7 +432,7 @@ private fun ArtistProfileContent(
         }
         TrackPlayback(queue, onPlay) { pending, failedTrack, requestPlay ->
             LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().scrollMotionBlur(),
                 contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -415,8 +456,19 @@ private fun ArtistProfileContent(
                             Button(enabled = queue.isNotEmpty() && !pageLoading && pending == null, onClick = {
                                 queue.firstOrNull()?.let { requestPlay(it, true) }
                             }) { Text(stringResource(R.string.pxl_artist_play_all)) }
-                            OutlinedButton(onClick = onToggleFollow) {
-                                Text(stringResource(if (isFollowed) R.string.pxl_artist_unfollow else R.string.pxl_artist_follow))
+                            val followAction = stringResource(
+                                if (isFollowed) R.string.pxl_artist_unfollow else R.string.pxl_artist_follow
+                            )
+                            OutlinedButton(
+                                onClick = onToggleFollow,
+                                modifier = Modifier.semantics { onClick(label = followAction, action = null) },
+                            ) {
+                                Icon(
+                                    if (isFollowed) Icons.Rounded.Check else Icons.Rounded.PersonAdd,
+                                    contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize),
+                                )
+                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                Text(stringResource(if (isFollowed) R.string.pxl_artist_following_status else R.string.pxl_artist_follow))
                             }
                         }
                         if (pageFailed) {
@@ -432,16 +484,20 @@ private fun ArtistProfileContent(
                     else -> {
                         if (popular.isNotEmpty()) {
                             item { SectionLabel(R.string.pxl_artist_popular) }
-                            items(popular, key = { "popular:${it.url}" }) { track ->
-                                TrackRow(track, track == pending, track == failedTrack, playError) { requestPlay(track, false) }
+                            items(popular, key = { "popular:${it.roomSongId(source)?.toString() ?: it.url}" }) { track ->
+                                TrackRow(source, track, track == pending, track == failedTrack, playError, trackControls) {
+                                    requestPlay(track, false)
+                                }
                             }
                         } else if (popularUnavailable) {
                             item { Text(stringResource(R.string.pxl_artist_popular_unavailable)) }
                         }
                         item { SectionLabel(R.string.pxl_artist_catalogue) }
                         if (pageLoading) item { Text(stringResource(R.string.pxl_artist_catalogue_loading)) }
-                        items(catalogue, key = { "catalogue:${it.url}" }) { track ->
-                            TrackRow(track, track == pending, track == failedTrack, playError) { requestPlay(track, false) }
+                        items(catalogue, key = { "catalogue:${it.roomSongId(source)?.toString() ?: it.url}" }) { track ->
+                            TrackRow(source, track, track == pending, track == failedTrack, playError, trackControls) {
+                                requestPlay(track, false)
+                            }
                         }
                         if (pageLoading) item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -472,6 +528,7 @@ internal fun FollowedArtistsContent(
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.pxl_back))
             }
             LazyColumn(
+                modifier = Modifier.scrollMotionBlur(),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -522,26 +579,48 @@ private fun ArtistRow(artist: OnlineArtist, onClick: () -> Unit, source: MusicSe
 }
 
 @Composable
-internal fun TrackRow(track: OnlineTrack, loading: Boolean, failed: Boolean, playError: Int, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+internal fun TrackRow(
+    source: MusicSearchSource,
+    track: OnlineTrack,
+    loading: Boolean,
+    failed: Boolean,
+    playError: Int,
+    controls: OnlineTrackControls,
+    onClick: () -> Unit,
+) {
+    val id = track.roomSongId(source)?.toString()
+    val current = id != null && id == controls.currentSongId
+    val playOrToggle = { if (id == null || !controls.onToggleCurrent(id)) onClick() }
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = playOrToggle,
+        shape = RoundedCornerShape(16.dp),
+        color = if (current) colors.primaryContainer else colors.surfaceContainer,
+        contentColor = if (current) colors.onPrimaryContainer else colors.onSurface,
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(track.artwork, RoundedCornerShape(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (track.artist.isNotBlank()) Text(
-                    track.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    track.artist, style = MaterialTheme.typography.bodyMedium,
+                    color = if (current) colors.onPrimaryContainer else colors.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (failed) {
+                if (failed && !current) {
                     Text(stringResource(playError), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = onClick) { Text(stringResource(R.string.pxl_retry)) }
                 }
             }
-            if (loading) CircularProgressIndicator(Modifier.size(24.dp))
-            else Icon(painterResource(R.drawable.rounded_play_arrow_24), contentDescription = null)
+            if (loading && !current) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                }
+            } else SongRowPlaybackButton(current, controls.isPlaying, playOrToggle)
+            if (id != null) SongRowLikeButton(id in controls.likedIds) { controls.onToggleLike(source, track) }
         }
     }
 }

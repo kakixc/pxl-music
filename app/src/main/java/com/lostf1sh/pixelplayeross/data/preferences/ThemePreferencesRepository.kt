@@ -25,6 +25,7 @@ class ThemePreferencesRepository @Inject constructor(
         val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
         val INTERFACE_SCALE = intPreferencesKey("interface_scale_percent")
         val PLAYER_MOTION_BLUR = booleanPreferencesKey("player_motion_blur")
+        val PLAYER_MOTION_BLUR_INTENSITY = intPreferencesKey("player_motion_blur_intensity")
     }
 
     val appThemeModeFlow: Flow<String> = dataStore.data.map { preferences ->
@@ -47,7 +48,10 @@ class ThemePreferencesRepository @Inject constructor(
         InterfaceAppearance(
             useSystemFont = preferences[Keys.USE_SYSTEM_FONT] ?: false,
             scalePercent = InterfaceAppearance.sanitizeScale(preferences[Keys.INTERFACE_SCALE]),
-            playerMotionBlur = preferences[Keys.PLAYER_MOTION_BLUR] ?: false
+            playerMotionBlur = preferences[Keys.PLAYER_MOTION_BLUR] ?: false,
+            playerMotionBlurIntensity = InterfaceAppearance.sanitizeMotionBlurIntensity(
+                preferences[Keys.PLAYER_MOTION_BLUR_INTENSITY]
+            )
         )
     }
 
@@ -91,6 +95,10 @@ class ThemePreferencesRepository @Inject constructor(
         preferences[Keys.PLAYER_MOTION_BLUR] = enabled
     }
 
+    suspend fun setPlayerMotionBlurIntensity(percent: Int) = dataStore.edit { preferences ->
+        preferences[Keys.PLAYER_MOTION_BLUR_INTENSITY] = InterfaceAppearance.sanitizeMotionBlurIntensity(percent)
+    }
+
     suspend fun initializeAppThemeMode(themeMode: String) =
         dataStore.edit { preferences ->
             if (preferences[Keys.APP_THEME_MODE] == null) {
@@ -120,13 +128,25 @@ class ThemePreferencesRepository @Inject constructor(
 data class InterfaceAppearance(
     val useSystemFont: Boolean = false,
     val scalePercent: Int = DEFAULT_SCALE,
-    val playerMotionBlur: Boolean = false
+    val playerMotionBlur: Boolean = false,
+    val playerMotionBlurIntensity: Int = DEFAULT_MOTION_BLUR_INTENSITY
 ) {
     companion object {
         const val DEFAULT_SCALE = 100
+        const val DEFAULT_MOTION_BLUR_INTENSITY = 100
+        const val MIN_MOTION_BLUR_INTENSITY = 25
+        const val MAX_MOTION_BLUR_INTENSITY = 200
+        const val MOTION_BLUR_INTENSITY_STEP = 25
         val scaleOptions = listOf(90, DEFAULT_SCALE, 110, 120)
 
         fun sanitizeScale(value: Int?): Int = scaleOptions.firstOrNull { it == value } ?: DEFAULT_SCALE
+
+        fun sanitizeMotionBlurIntensity(value: Int?): Int {
+            val clamped = (value ?: DEFAULT_MOTION_BLUR_INTENSITY)
+                .coerceIn(MIN_MOTION_BLUR_INTENSITY, MAX_MOTION_BLUR_INTENSITY)
+            return (clamped + MOTION_BLUR_INTENSITY_STEP / 2) /
+                MOTION_BLUR_INTENSITY_STEP * MOTION_BLUR_INTENSITY_STEP
+        }
     }
 }
 

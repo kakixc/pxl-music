@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -178,7 +180,7 @@ fun ExperimentalSettingsScreen(
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(top = currentTopBarHeightDp + 8.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().scrollMotionBlur()
         ) {
             item(key = "player_ui_tweaks_section") {
                 SettingsSection(

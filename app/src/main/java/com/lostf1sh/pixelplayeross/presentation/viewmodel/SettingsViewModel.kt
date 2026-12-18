@@ -675,6 +675,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themePreferencesRepository.setPlayerMotionBlur(enabled) }
     }
 
+    fun setPlayerMotionBlurIntensity(percent: Int) {
+        viewModelScope.launch { themePreferencesRepository.setPlayerMotionBlurIntensity(percent) }
+    }
+
     fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {
         viewModelScope.launch {
             themePreferencesRepository.setAlbumArtPaletteStyle(style)

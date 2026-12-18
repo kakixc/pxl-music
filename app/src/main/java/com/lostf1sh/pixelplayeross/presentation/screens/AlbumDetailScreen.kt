@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
@@ -473,7 +475,8 @@ fun AlbumDetailScreen(
                         state = lazyListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .offset { IntOffset(0, listOffsetPx()) },
+                            .offset { IntOffset(0, listOffsetPx()) }
+                            .scrollMotionBlur(),
                         contentPadding = PaddingValues(
                             top = listTopPadding,
                             start = 16.dp,

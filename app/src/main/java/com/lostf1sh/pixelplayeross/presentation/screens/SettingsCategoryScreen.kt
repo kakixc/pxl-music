@@ -159,6 +159,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import kotlin.math.roundToInt
+import androidx.compose.material3.Slider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.lostf1sh.pixelplayeross.presentation.components.isMotionBlurSupported
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -452,7 +457,7 @@ fun SettingsCategoryScreen(
         
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
             contentPadding = PaddingValues(
                 top = currentTopBarHeightDp + 8.dp,
                 start = 16.dp,
@@ -829,6 +834,34 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Rounded.BlurOn, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_player_motion_blur", highlightKey)
                                 )
+                                if (uiState.interfaceAppearance.playerMotionBlur && isMotionBlurSupported()) {
+                                    val savedIntensity = uiState.interfaceAppearance.playerMotionBlurIntensity
+                                    var intensity by remember(savedIntensity) { mutableStateOf(savedIntensity.toFloat()) }
+                                    val label = stringResource(R.string.setcat_motion_blur_intensity)
+                                    val minimum = InterfaceAppearance.MIN_MOTION_BLUR_INTENSITY
+                                    val maximum = InterfaceAppearance.MAX_MOTION_BLUR_INTENSITY
+                                    val step = InterfaceAppearance.MOTION_BLUR_INTENSITY_STEP
+                                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                            Text(
+                                                stringResource(R.string.setcat_motion_blur_intensity_percent, intensity.roundToInt()),
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
+                                        Slider(
+                                            value = intensity,
+                                            onValueChange = { intensity = it },
+                                            valueRange = minimum.toFloat()..maximum.toFloat(),
+                                            steps = (maximum - minimum) / step - 1,
+                                            onValueChangeFinished = { settingsViewModel.setPlayerMotionBlurIntensity(intensity.roundToInt()) },
+                                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }
+                                        )
+                                    }
+                                }
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_show_player_file_info_title),
                                     subtitle = stringResource(R.string.setcat_show_player_file_info_subtitle),

@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -282,6 +284,7 @@ fun LibrarySongsTab(
                             modifier = Modifier
                                 .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
                                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
+                                .scrollMotionBlur()
                                 .dragToSelect(
                                     state = dragSelectState,
                                     listState = activeListState,

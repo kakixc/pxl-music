@@ -8,13 +8,10 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
-import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
-import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadExports
 import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadNotifications
-import com.lostf1sh.pixelplayeross.data.offline.CloudExportResult
 import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
 import com.lostf1sh.pixelplayeross.data.offline.OfflineDownloadStatus
 import com.lostf1sh.pixelplayeross.data.stream.CloudStreamSecurity
@@ -41,7 +38,6 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val dao: OfflineTrackDao,
     private val navidromeRepository: NavidromeRepository,
     private val jellyfinRepository: JellyfinRepository,
-    private val exports: CloudDownloadExports,
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
     private val client = baseOkHttpClient.newBuilder()
@@ -62,9 +58,6 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             return@withContext Result.success()
         }
         if (entity.state == OfflineDownloadStatus.COMPLETE.storageValue) {
-            entity.localPath?.let(::File)?.takeIf { it.isFile && it.length() > 0L }?.let { file ->
-                finishExport(entity, file, resumeInterruptedCopy = true)
-            }
             return@withContext Result.success()
         }
 
@@ -84,7 +77,6 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             .resolve("${CloudOfflineRepository.attemptFileStem(downloadId, attemptId)}.part")
         tempFile.delete()
         var finalizedFile: File? = null
-        var completedFile: File? = null
 
         val result = try {
             val source = resolveSource(sourceUri)
@@ -92,10 +84,10 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             source.headers.forEach { (name, value) -> requestBuilder.header(name, value) }
 
             client.newCall(requestBuilder.get().build()).execute().use { response ->
-                if (!response.isSuccessful) {
+                if (response.code != 200 || response.header("Content-Range") != null) {
                     throw DownloadHttpException(response.code)
                 }
-                if (!CloudStreamSecurity.isSupportedAudioContentType(response.header("Content-Type"))) {
+                if (!isDownloadableAudioType(response.header("Content-Type"))) {
                     throw IOException("Server returned a non-audio response")
                 }
                 if (!CloudStreamSecurity.isAcceptableContentLength(response.header("Content-Length"))) {
@@ -158,7 +150,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                         errorMessage = null,
                         updatedAt = System.currentTimeMillis()
                     )
-                    if (completed == 0) finalFile.delete() else completedFile = finalFile
+                    if (completed == 0) {
+                        finalFile.delete()
+                    } else {
+                        CloudDownloadNotifications.show(
+                            applicationContext, entity.title, R.string.cloud_download_saved_offline
+                        )
+                    }
                     finalizedFile = null
                 }
                 Result.success()
@@ -203,28 +201,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 }
             }
         }
-        completedFile?.let { file -> finishExport(entity, file, resumeInterruptedCopy = false) }
         result
-    }
-
-    private suspend fun finishExport(
-        entity: OfflineTrackEntity,
-        file: File,
-        resumeInterruptedCopy: Boolean
-    ) {
-        if (!dao.isCurrentAttempt(entity.downloadId, entity.attemptId)) return
-        val export = exports.exportDownloadedTrack(file, entity.title, entity.attemptId, resumeInterruptedCopy)
-        if (!dao.isCurrentAttempt(entity.downloadId, entity.attemptId)) return
-        CloudDownloadNotifications.show(
-            applicationContext,
-            entity.title,
-            when (export) {
-                CloudExportResult.DISABLED -> R.string.cloud_download_saved_offline
-                CloudExportResult.EXPORTED -> R.string.cloud_download_saved_and_exported
-                CloudExportResult.FAILED -> R.string.cloud_download_saved_export_failed
-            },
-            failed = export == CloudExportResult.FAILED
-        )
     }
 
     private suspend fun publishProgress(
@@ -310,6 +287,10 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         const val KEY_ERROR = "error"
         private const val PROGRESS_STEP_BYTES = 512L * 1024L
         private const val MAX_RETRIES = 3
+
+        internal fun isDownloadableAudioType(contentType: String?): Boolean =
+            CloudStreamSecurity.isSupportedAudioContentType(contentType) &&
+                contentType?.substringBefore(';')?.trim()?.contains("mpegurl", ignoreCase = true) != true
 
         internal fun extensionFor(responseType: String?, fallbackType: String?): String {
             val type = responseType?.substringBefore(';')?.trim()?.lowercase()

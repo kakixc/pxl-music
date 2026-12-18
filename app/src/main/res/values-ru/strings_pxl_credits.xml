@@ -1,0 +1,5 @@
+<resources>
+    <string name="pxl_about_maintainer_title">Сопровождение проекта</string>
+    <string name="pxl_about_maintainer_role">Сопровождает PXL Music</string>
+    <string name="pxl_about_upstream_credits">Авторы PixelPlayer</string>
+</resources>

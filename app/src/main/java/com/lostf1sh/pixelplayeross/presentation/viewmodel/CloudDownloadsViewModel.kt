@@ -82,13 +82,33 @@ class CloudDownloadsViewModel @Inject constructor(
 
     fun retry(download: OfflineDownload) {
         if (download.status != OfflineDownloadStatus.FAILED) return
-        viewModelScope.launch { repository.retry(download.sourceUri) }
+        launchDownloadAction { repository.retry(download.sourceUri) }
     }
+
+    fun observeTrack(song: Song) = repository.observe(song)
+
+    fun observePlaylist(songs: List<Song>) = repository.observePlaylist(songs)
+
+    suspend fun selectOfflinePlaylist(songs: List<Song>) = repository.selectOfflinePlaylist(songs)
+
+    fun downloadTrack(song: Song) = downloadSelected(listOf(song))
 
     fun downloadSelected(songs: List<Song>) {
         val cloudSongs = CloudOfflineRepository.downloadCandidates(songs)
         if (cloudSongs.isEmpty()) return
-        viewModelScope.launch { repository.enqueueAll(cloudSongs) }
+        launchDownloadAction { repository.enqueueAll(cloudSongs) }
+    }
+
+    private fun launchDownloadAction(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _feedback.emit(CloudDownloadFeedback(R.string.cloud_download_batch_failed))
+            }
+        }
     }
 
     fun downloadAll() {

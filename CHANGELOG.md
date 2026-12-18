@@ -1,5 +1,9 @@
 # Changelog
 
+## PXL Music 0.8.4
+
+- About now lists the PXL Music maintainer separately from the PixelPlayer credits and no longer shows the upstream sponsorship card.
+
 ## PXL Music 0.8.3
 
 - PXL Player is now PXL Music. The rounded app mark appears on both launch screens.

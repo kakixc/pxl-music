@@ -1,0 +1,5 @@
+<resources>
+    <string-array name="pxl_changelog_084">
+        <item>Shows who maintains PXL Music separately from the PixelPlayer credits.</item>
+    </string-array>
+</resources>

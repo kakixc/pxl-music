@@ -13,14 +13,10 @@ import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
-import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadExports
-import com.lostf1sh.pixelplayeross.data.offline.CloudExportResult
 import com.lostf1sh.pixelplayeross.data.offline.OfflineDownloadStatus
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Test
@@ -31,7 +27,7 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class CloudTrackDownloadWorkerTest {
     @Test
-    fun restartResumesExportFromCompletedPrivateFileWithoutDownloadingAgain() = runBlocking {
+    fun restartKeepsCompletedPrivateFileWithoutDownloadingAgain() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val file = File.createTempFile("completed-track", ".mp3", context.cacheDir)
         try {
@@ -42,7 +38,7 @@ class CloudTrackDownloadWorkerTest {
                 songId = "1",
                 sourceUri = "navidrome://track",
                 provider = "navidrome",
-                title = "Export test track",
+                title = "Offline test track",
                 mimeType = "audio/mpeg",
                 localPath = file.absolutePath,
                 state = OfflineDownloadStatus.COMPLETE.storageValue,
@@ -52,11 +48,7 @@ class CloudTrackDownloadWorkerTest {
             val dao = mockk<OfflineTrackDao>()
             val navidrome = mockk<NavidromeRepository>()
             val jellyfin = mockk<JellyfinRepository>()
-            val exports = mockk<CloudDownloadExports>()
             coEvery { dao.getByDownloadId(entity.downloadId) } returns entity
-            coEvery { dao.isCurrentAttempt(entity.downloadId, entity.attemptId) } returns true
-            coEvery { exports.exportDownloadedTrack(file, entity.title, entity.attemptId, true) } throws
-                CancellationException("worker stopped") andThen CloudExportResult.EXPORTED
 
             val factory = object : WorkerFactory() {
                 override fun createWorker(
@@ -65,7 +57,7 @@ class CloudTrackDownloadWorkerTest {
                     workerParameters: WorkerParameters
                 ): ListenableWorker =
                     CloudTrackDownloadWorker(
-                        appContext, workerParameters, dao, navidrome, jellyfin, exports, OkHttpClient()
+                        appContext, workerParameters, dao, navidrome, jellyfin, OkHttpClient()
                     )
             }
             fun worker() = TestListenableWorkerBuilder<CloudTrackDownloadWorker>(context)
@@ -77,11 +69,9 @@ class CloudTrackDownloadWorkerTest {
                 ))
                 .build()
 
-            assertThat(runCatching { worker().doWork() }.exceptionOrNull())
-                .isInstanceOf(CancellationException::class.java)
+            assertThat(worker().doWork()).isEqualTo(ListenableWorker.Result.success())
             assertThat(worker().doWork()).isEqualTo(ListenableWorker.Result.success())
             assertThat(file.readText()).isEqualTo("offline audio fixture")
-            coVerify(exactly = 2) { exports.exportDownloadedTrack(file, entity.title, entity.attemptId, true) }
             verify(exactly = 0) {
                 navidrome.getStreamUrl(any(), any())
                 jellyfin.getStreamUrl(any(), any())

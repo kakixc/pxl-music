@@ -435,7 +435,8 @@ fun SongInfoBottomSheet(
                             state = pagerState,
                             modifier = Modifier
                                 .wrapContentHeight()
-                                .fillMaxWidth(),
+                                .fillMaxWidth()
+                                .pagerMotionBlur(pagerState),
                             verticalAlignment = Alignment.Top
                         ) { page ->
                             when (page) {

@@ -1,6 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
-import android.os.Build
+import android.animation.ValueAnimator
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -101,6 +101,7 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerAmoledTheme
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPlayerMotionBlur
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPlayerMotionBlurIntensity
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -218,12 +219,13 @@ fun UnifiedPlayerSheetV2(
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val sheetMotionBlurEnabled = LocalPlayerMotionBlur.current
-    val sheetMotionBlurEffects = if (sheetMotionBlurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val motionBlurIntensity = LocalPlayerMotionBlurIntensity.current / 100f
+    val sheetMotionBlurEffects = if (sheetMotionBlurEnabled && isMotionBlurSupported()) {
         // Reuse a few GPU effects instead of allocating a native blur each frame.
-        remember(density) {
+        remember(density, motionBlurIntensity) {
             with(density) {
                 listOf(null) + (1..4).map { radius ->
-                    BlurEffect(0.5.dp.toPx(), radius.dp.toPx(), TileMode.Clamp)
+                    BlurEffect(0.5.dp.toPx(), radius.dp.toPx() * motionBlurIntensity, TileMode.Clamp)
                 }
             }
         }
@@ -698,6 +700,7 @@ fun UnifiedPlayerSheetV2(
                                     sheetMotionBlurEffects != null &&
                                     view.isHardwareAccelerated &&
                                     playerContentExpansionFraction.isRunning &&
+                                    ValueAnimator.areAnimatorsEnabled() &&
                                     (scope.coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f
                                 ) {
                                     // Fade the blur in and out with the existing motion, including

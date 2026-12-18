@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -169,7 +171,7 @@ fun LyricsSettingsScreen(
         val currentTopBarHeight = with(density) { topBarHeight.value.toDp() }
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
             contentPadding = PaddingValues(
                 top = currentTopBarHeight + 8.dp,
                 start = 16.dp,

@@ -9,6 +9,10 @@
     <string name="pxl_artist_play_all">Play all</string>
     <string name="pxl_artist_follow">Follow</string>
     <string name="pxl_artist_unfollow">Unfollow</string>
+    <string name="pxl_artist_following_status">Following</string>
     <string name="pxl_artist_follows">Following</string>
     <string name="pxl_artist_follows_empty">Artists you follow will appear here</string>
+    <string name="pxl_track_playing">Current track, playing</string>
+    <string name="pxl_track_paused">Current track, paused</string>
+    <string name="pxl_track_like_error">Could not update this like</string>
 </resources>

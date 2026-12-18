@@ -266,4 +266,16 @@
     <string name="musicbrainz_match_score">Степень совпадения: %1$d%%</string>
     <string name="musicbrainz_applied">Идентификаторы MusicBrainz сохранены. Отсутствующий год и названия-заглушки были дополнены.</string>
     <string name="cloud_playlist_download">Скачать плейлист</string>
+    <string name="cloud_download_unavailable">Для этого источника скачивание недоступно</string>
+    <string name="cloud_download_local_track">Уже на устройстве</string>
+    <string name="cloud_download_available_offline">Доступно офлайн</string>
+    <string name="cloud_playlist_offline_progress">Доступно офлайн: %1$d из %2$d</string>
+    <string name="cloud_playlist_offline_ready_details">Скачано: %1$d · На устройстве: %2$d</string>
+    <string name="cloud_playlist_offline_pending_details">В очереди или скачиваются: %1$d · С ошибкой: %2$d · Недоступно: %3$d</string>
+    <string name="cloud_playlist_retry_downloads">Повторить неудачные загрузки</string>
+    <string name="cloud_playlist_play_offline">Слушать доступное офлайн</string>
+    <string name="cloud_playlist_offline_empty">Нет доступных офлайн треков</string>
+    <string name="cloud_download_export_folder_description">Загрузки хранятся в PXL Music. Выберите папку для копий, которые экспортируете вручную.</string>
+    <string name="cloud_download_export_folder_selected">Папка экспорта: %1$s</string>
+    <string name="cloud_download_export_disable">Сбросить папку экспорта</string>
 </resources>

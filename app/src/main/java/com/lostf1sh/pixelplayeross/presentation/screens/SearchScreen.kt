@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 
@@ -117,6 +119,7 @@ import com.lostf1sh.pixelplayeross.data.musicsearch.MusicSearchSource
 import com.lostf1sh.pixelplayeross.presentation.screens.search.MusicSearchSourceChips
 import com.lostf1sh.pixelplayeross.presentation.screens.search.OnlineMusicResults
 import com.lostf1sh.pixelplayeross.presentation.screens.search.FollowedArtistsContent
+import com.lostf1sh.pixelplayeross.presentation.screens.search.OnlineTrackControls
 import com.lostf1sh.pixelplayeross.data.musicsearch.FollowedOnlineArtists
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlineArtistRef
 import com.lostf1sh.pixelplayeross.data.musicsearch.OnlinePlaylist
@@ -142,7 +145,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
-import com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSongListItem
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -527,6 +529,8 @@ fun SearchScreen(
                     source = searchSource,
                     query = submittedOnlineQuery,
                     bottomPadding = onlineBottomPadding,
+                    trackControls = OnlineTrackControls(stablePlayerState, favoriteSongIds,
+                        playerViewModel::toggleCurrentSongPlayback, playerViewModel::toggleOnlineFavorite),
                     onPlayYouTubeMusic = playerViewModel::playYouTubeMusic,
                     onPlaySoundCloud = playerViewModel::playSoundCloud,
                     artistProfile = artistProfile,
@@ -708,8 +712,6 @@ fun SearchScreen(
                                                 playerViewModel.onSearchQuerySubmitted(searchQuery)
                                             }
                                         },
-                                        currentPlayingSongId = stablePlayerState.currentSong?.id,
-                                        isPlaying = stablePlayerState.isPlaying,
                                         onSongMoreOptionsClick = handleSongMoreOptionsClick,
                                         navController = navController,
                                         isSongSelectionMode = isSongSelectionMode,
@@ -1118,7 +1120,7 @@ fun SearchHistoryList(
             }
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scrollMotionBlur(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(
                 top = 8.dp,
@@ -1223,8 +1225,6 @@ fun SearchResultsList(
     selectedFilter: SearchFilterType,
     playerViewModel: PlayerViewModel,
     onItemSelected: () -> Unit,
-    currentPlayingSongId: String?,
-    isPlaying: Boolean,
     onSongMoreOptionsClick: (Song) -> Unit,
     navController: NavHostController,
     isSongSelectionMode: Boolean = false,
@@ -1350,6 +1350,7 @@ fun SearchResultsList(
                     topEnd = 28.dp
                 )
             )
+            .scrollMotionBlur()
             .dragToSelect(
                 state = dragSelectState,
                 listState = listState,
@@ -1397,10 +1398,9 @@ fun SearchResultsList(
                     Box(modifier = Modifier.padding(bottom = 12.dp)) {
                         when (item) {
                             is SearchResultItem.SongItem -> {
-                                EnhancedSongListItem(
+                                LibraryPlaybackAwareSongItem(
                                     song = item.song,
-                                    isPlaying = isPlaying,
-                                    isCurrentSong = currentPlayingSongId == item.song.id,
+                                    playerViewModel = playerViewModel,
                                     onMoreOptionsClick = onSongMoreOptionsClick,
                                     onClick = { onSongResultClick(item.song) },
                                     isSelected = item.song.id in selectedSongIds,

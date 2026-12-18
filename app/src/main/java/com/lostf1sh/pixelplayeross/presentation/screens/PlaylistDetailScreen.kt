@@ -1,5 +1,9 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SongRowLikeButton
+
+import com.lostf1sh.pixelplayeross.presentation.components.scrollMotionBlur
+
 import com.lostf1sh.pixelplayeross.presentation.components.SwipeToQueueBox
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSwipeToQueue
 import android.widget.Toast
@@ -82,6 +86,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -146,7 +151,7 @@ import com.lostf1sh.pixelplayeross.presentation.selection.DetailSongSelection
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.CloudDownloadsViewModel
-import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
+import com.lostf1sh.pixelplayeross.data.offline.PlaylistOfflineState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel.Companion.FOLDER_PLAYLIST_PREFIX
 import com.lostf1sh.pixelplayeross.presentation.utils.LocalAppHapticsConfig
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
@@ -228,12 +233,15 @@ fun PlaylistDetailScreen(
     val isSmartPlaylist = currentPlaylist?.isSmartPlaylist == true
     val isEditablePlaylist = !isFolderPlaylist && !isSmartPlaylist
     val songsInPlaylist = uiState.currentPlaylistSongs
-    val cloudSongsInPlaylist = remember(songsInPlaylist) {
-        CloudOfflineRepository.downloadCandidates(songsInPlaylist)
-    }
-
     LaunchedEffect(playlistId) {
         playlistViewModel.loadPlaylistDetails(playlistId)
+    }
+    LaunchedEffect(cloudDownloadsViewModel, context) {
+        cloudDownloadsViewModel.feedback.collect { feedback ->
+            val text = feedback.count?.let { context.getString(feedback.message, it) }
+                ?: context.getString(feedback.message)
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        }
     }
 
     var showAddSongsSheet by remember { mutableStateOf(false) }
@@ -802,7 +810,8 @@ fun PlaylistDetailScreen(
                                         smoothnessAsPercentTL = 60,
                                     )
                                 )
-                                .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                .background(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .scrollMotionBlur(),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = run {
                                 val scrollbarEnd = animatedScrollbarInset(
@@ -830,7 +839,7 @@ fun PlaylistDetailScreen(
                                             val isCurrent = state.currentSong?.id == song.id
                                             LibrarySongPlaybackUiState(
                                                 isCurrentSong = isCurrent,
-                                                isPlaying = isCurrent && state.isPlaying
+                                                isPlaying = isCurrent && (state.isPlaying || (state.isBuffering && state.playWhenReady))
                                             )
                                         }
                                         .distinctUntilChanged()
@@ -862,8 +871,8 @@ fun PlaylistDetailScreen(
                                             onClick = {
                                                 if (isSelectionMode) {
                                                     selection.toggle(selectionKey)
-                                                } else {
-                                                    playerViewModel.playSongs(
+                                                 } else if (!playerViewModel.toggleCurrentSongPlayback(song.id)) {
+                                                     playerViewModel.playSongs(
                                                         localReorderableSongs,
                                                         song,
                                                         currentPlaylist.name,
@@ -890,7 +899,12 @@ fun PlaylistDetailScreen(
                                             isReorderModeEnabled = isReorderModeEnabled,
                                             isDragHandleVisible = isReorderModeEnabled && isEditablePlaylist,
                                             isRemoveButtonVisible = isRemoveModeEnabled && isEditablePlaylist,
-                                            onMoreOptionsClick = stableOnMoreOptionsClick,
+                                             onMoreOptionsClick = stableOnMoreOptionsClick,
+                                             trailingControls = {
+                                                 SongRowLikeButton(song.id in favoriteIds) {
+                                                     playerViewModel.toggleFavoriteSpecificSong(song)
+                                                 }
+                                             },
                                             dragHandle = {
                                                 IconButton(
                                                     onClick = {},
@@ -969,6 +983,10 @@ fun PlaylistDetailScreen(
     }
     if (showPlaylistOptionsSheet && !isFolderPlaylist) {
         val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+        val offlineFlow = remember(cloudDownloadsViewModel, songsInPlaylist) {
+            cloudDownloadsViewModel.observePlaylist(songsInPlaylist)
+        }
+        val offlineState by offlineFlow.collectAsStateWithLifecycle(initialValue = null)
 
         ModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
@@ -1002,8 +1020,27 @@ fun PlaylistDetailScreen(
                         )
                     }
                 }
+                if (songsInPlaylist.isNotEmpty()) {
+                    PlaylistOfflineActions(
+                        state = offlineState,
+                        downloadLabel = downloadPlaylistLabel,
+                        onDownload = { cloudDownloadsViewModel.downloadSelected(songsInPlaylist) },
+                        onPlayOffline = {
+                            val playlist = currentPlaylist ?: return@PlaylistOfflineActions
+                            showPlaylistOptionsSheet = false
+                            scope.launch {
+                                val offlineSongs = cloudDownloadsViewModel.selectOfflinePlaylist(songsInPlaylist)
+                                if (offlineSongs.isEmpty()) {
+                                    Toast.makeText(context, R.string.cloud_playlist_offline_empty, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    playerViewModel.playOfflinePlaylist(offlineSongs, playlist.name, playlist.id)
+                                }
+                            }
+                        }
+                    )
+                }
                 // One segmented group: 4dp apart, only the group's outer corners round.
-                val optionCount = if (cloudSongsInPlaylist.isNotEmpty()) 5 else 4
+                val optionCount = 4
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1037,26 +1074,6 @@ fun PlaylistDetailScreen(
                             navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
                         }
                     )
-                    if (cloudSongsInPlaylist.isNotEmpty()) {
-                        PlaylistActionItem(
-                            icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
-                            label = downloadPlaylistLabel,
-                            shape = getSegmentedItemShape(3, optionCount),
-                            onClick = {
-                                showPlaylistOptionsSheet = false
-                                cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)
-                                Toast.makeText(
-                                    context,
-                                    context.resources.getQuantityString(
-                                        R.plurals.cloud_download_selected_started,
-                                        cloudSongsInPlaylist.size,
-                                        cloudSongsInPlaylist.size,
-                                    ),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            },
-                        )
-                    }
                     PlaylistActionItem(
                         icon = painterResource(R.drawable.rounded_attach_file_24),
                         label = exportPlaylistLabel,
@@ -1300,6 +1317,53 @@ fun PlaylistDetailScreen(
     }
 }
 
+
+@Composable
+private fun PlaylistOfflineActions(
+    state: PlaylistOfflineState?,
+    downloadLabel: String,
+    onDownload: () -> Unit,
+    onPlayOffline: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (state != null) {
+            Text(
+                stringResource(R.string.cloud_playlist_offline_progress, state.ready, state.total),
+                style = MaterialTheme.typography.titleMedium
+            )
+            LinearProgressIndicator(progress = { state.readyFraction }, modifier = Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.cloud_playlist_offline_ready_details, state.downloaded, state.local),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                stringResource(R.string.cloud_playlist_offline_pending_details, state.active, state.failed, state.unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        FilledTonalButton(
+            onClick = onDownload,
+            enabled = state?.canQueue == true,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.CloudDownload, contentDescription = null)
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(if (state != null && state.failed > 0 && state.remaining == 0) {
+                stringResource(R.string.cloud_playlist_retry_downloads)
+            } else downloadLabel)
+        }
+        if (state != null && state.ready > 0) {
+            TextButton(onClick = onPlayOffline, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.cloud_playlist_play_offline))
+            }
+        }
+    }
+}
 
 @Composable
 private fun PlaylistActionItem(

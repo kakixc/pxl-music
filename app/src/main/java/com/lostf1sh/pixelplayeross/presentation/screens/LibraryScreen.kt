@@ -2,6 +2,8 @@
 
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import com.lostf1sh.pixelplayeross.presentation.components.pagerMotionBlur
+
 import com.lostf1sh.pixelplayeross.ui.theme.withInterfaceFont
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -1532,7 +1534,8 @@ fun LibraryScreen(
                                 state = pagerState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(top = 8.dp),
+                                    .padding(top = 8.dp)
+                                    .pagerMotionBlur(pagerState),
                                 pageSpacing = 0.dp,
                                 beyondViewportPageCount = 1,
                                 key = { it }

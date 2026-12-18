@@ -136,6 +136,8 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
+import com.lostf1sh.pixelplayeross.data.offline.OfflineDownloadStatus
+import com.lostf1sh.pixelplayeross.data.offline.isLocalPlaybackUri
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
@@ -629,13 +631,11 @@ fun FullPlayerContent(
             onRepeatToggle = onRepeatToggle,
             trackActions = {
                 NowPlayingTrackActions(
-                    songId = song.id,
+                    song = song,
                     isFavorite = isFavoriteProvider(),
                     onFavoriteToggle = onFavoriteToggle,
                     onAddToPlaylist = { playlistSong = song },
-                    onDownload = downloadViewModel?.let { viewModel ->
-                        { viewModel.downloadSelected(listOf(song)) }
-                    }
+                    downloadViewModel = downloadViewModel
                 )
             }
         )
@@ -2838,13 +2838,21 @@ private fun BottomToggleRow(
 
 @Composable
 private fun NowPlayingTrackActions(
-    songId: String,
+    song: Song,
     isFavorite: Boolean,
     onFavoriteToggle: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onDownload: (() -> Unit)?
+    downloadViewModel: CloudDownloadsViewModel?
 ) {
-    var menuExpanded by remember(songId) { mutableStateOf(false) }
+    var menuExpanded by remember(song.id, song.contentUriString) { mutableStateOf(false) }
+    if (downloadViewModel != null) {
+        val context = LocalContext.current
+        LaunchedEffect(downloadViewModel, context) {
+            downloadViewModel.feedback.collect { feedback ->
+                android.widget.Toast.makeText(context, feedback.message, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     MaterialTheme(colorScheme = LocalMaterialTheme.current) {
         FilledTonalIconToggleButton(
@@ -2879,14 +2887,32 @@ private fun NowPlayingTrackActions(
                         onAddToPlaylist()
                     }
                 )
-                if (onDownload != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.cloud_download_action)) },
-                        onClick = {
-                            menuExpanded = false
-                            onDownload()
+                if (menuExpanded) {
+                    val uri = song.contentUriString
+                    androidx.compose.runtime.key(uri) {
+                        val download = if (downloadViewModel != null) {
+                            val flow = remember(downloadViewModel, uri) { downloadViewModel.observeTrack(song) }
+                            flow.collectAsStateWithLifecycle(initialValue = null).value
+                        } else null
+                        val label = when {
+                            isLocalPlaybackUri(uri) -> R.string.cloud_download_local_track
+                            downloadViewModel == null -> R.string.cloud_download_unavailable
+                            download?.status == OfflineDownloadStatus.COMPLETE -> R.string.cloud_download_available_offline
+                            download?.status == OfflineDownloadStatus.QUEUED -> R.string.cloud_download_queued
+                            download?.status == OfflineDownloadStatus.DOWNLOADING -> R.string.cloud_downloading
+                            download?.status == OfflineDownloadStatus.FAILED -> R.string.cloud_download_retry
+                            else -> R.string.cloud_download_action
                         }
-                    )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            enabled = downloadViewModel != null &&
+                                (download == null || download.status == OfflineDownloadStatus.FAILED),
+                            onClick = {
+                                menuExpanded = false
+                                downloadViewModel?.downloadTrack(song)
+                            }
+                        )
+                    }
                 }
             }
         }

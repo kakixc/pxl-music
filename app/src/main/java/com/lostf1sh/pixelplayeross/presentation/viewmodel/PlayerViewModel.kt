@@ -1,5 +1,13 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
+import com.lostf1sh.pixelplayeross.data.musicsearch.MusicSearchSource
+import com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack
+import com.lostf1sh.pixelplayeross.data.musicsearch.SoundCloudPlayback
+import com.lostf1sh.pixelplayeross.data.musicsearch.YouTubeMusicPlayback
+import com.lostf1sh.pixelplayeross.data.musicsearch.roomSongId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.net.Uri
@@ -2927,61 +2935,61 @@ class PlayerViewModel @Inject constructor(
     }
 
 
+    private fun onlineSongMetadata(source: MusicSearchSource, track: OnlineTrack): Song? {
+        val rowId = track.roomSongId(source) ?: return null
+        val uri = when (source) {
+            MusicSearchSource.YOUTUBE_MUSIC -> YouTubeMusicPlayback.uri(checkNotNull(track.youtubeVideoId))
+            MusicSearchSource.SOUNDCLOUD -> SoundCloudPlayback.uri(checkNotNull(track.soundCloudTrackId))
+            MusicSearchSource.LIBRARY -> return null
+        }
+        saveOnlineArtistCredit(rowId, track)
+        return Song.emptySong().copy(
+            id = rowId.toString(), title = track.title, artist = track.artist,
+            artistId = rowId, album = track.title, albumId = rowId,
+            path = uri, contentUriString = uri,
+            albumArtUriString = track.artwork, duration = track.durationMs,
+            mimeType = if (source == MusicSearchSource.SOUNDCLOUD) androidx.media3.common.MimeTypes.APPLICATION_M3U8 else null,
+            bitrate = null, sampleRate = null,
+        )
+    }
+
     internal suspend fun playYouTubeMusic(
-        tracks: List<com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack>,
-        selected: com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack,
+        tracks: List<OnlineTrack>,
+        selected: OnlineTrack,
         ordered: Boolean = false,
     ) {
-        val playback = com.lostf1sh.pixelplayeross.data.musicsearch.YouTubeMusicPlayback
+        val source = MusicSearchSource.YOUTUBE_MUSIC
         val videoId = checkNotNull(selected.youtubeVideoId)
-        val id = playback.roomId(videoId).toString()
+        val id = checkNotNull(selected.roomSongId(source)).toString()
         val songs = withContext(dispatchers.io) {
-            runInterruptible { playback.resolve(videoId, verify = true) }
-            musicRepository.registerOnlineMusicQueue(tracks.mapNotNull { track ->
-                val key = track.youtubeVideoId ?: return@mapNotNull null
-                val rowId = playback.roomId(key)
-                saveOnlineArtistCredit(rowId, track)
-                Song.emptySong().copy(
-                    id = rowId.toString(), title = track.title, artist = track.artist,
-                    artistId = rowId, album = track.title, albumId = rowId,
-                    path = playback.uri(key), contentUriString = playback.uri(key),
-                    albumArtUriString = track.artwork, duration = track.durationMs,
-                    mimeType = null, bitrate = null, sampleRate = null,
-                )
-            })
+            runInterruptible { YouTubeMusicPlayback.resolve(videoId, verify = true) }
+            musicRepository.registerOnlineMusicQueue(tracks.mapNotNull { onlineSongMetadata(source, it) })
         }
         playSongs(songs, songs.first { it.id == id }, context.getString(R.string.pxl_search_youtube), ordered = ordered)
     }
 
     internal suspend fun playSoundCloud(
-        tracks: List<com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack>,
-        selected: com.lostf1sh.pixelplayeross.data.musicsearch.OnlineTrack,
+        tracks: List<OnlineTrack>,
+        selected: OnlineTrack,
         ordered: Boolean = false,
     ) {
-        val playback = com.lostf1sh.pixelplayeross.data.musicsearch.SoundCloudPlayback
+        val source = MusicSearchSource.SOUNDCLOUD
         val trackId = checkNotNull(selected.soundCloudTrackId)
-        val id = playback.roomId(trackId).toString()
+        val id = checkNotNull(selected.roomSongId(source)).toString()
         val songs = withContext(dispatchers.io) {
-            playback.resolve(trackId, verify = true)
-            musicRepository.registerOnlineMusicQueue(tracks.mapNotNull { track ->
-                val key = track.soundCloudTrackId ?: return@mapNotNull null
-                val rowId = playback.roomId(key)
-                saveOnlineArtistCredit(rowId, track)
-                val uri = playback.uri(key)
-                Song.emptySong().copy(
-                    id = rowId.toString(), title = track.title, artist = track.artist,
-                    artistId = rowId, album = track.title, albumId = rowId,
-                    path = uri, contentUriString = uri,
-                    albumArtUriString = track.artwork, duration = track.durationMs,
-                    mimeType = androidx.media3.common.MimeTypes.APPLICATION_M3U8, bitrate = null, sampleRate = null,
-                )
-            })
+            SoundCloudPlayback.resolve(trackId, verify = true)
+            musicRepository.registerOnlineMusicQueue(tracks.mapNotNull { onlineSongMetadata(source, it) })
         }
         playSongs(songs, songs.first { it.id == id }, context.getString(R.string.pxl_search_soundcloud), ordered = ordered)
     }
 
     fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) =
         playSongs(songsToPlay, startSong, queueName, playlistId, ordered = false)
+
+    fun playOfflinePlaylist(songs: List<Song>, name: String, playlistId: String) {
+        val first = songs.firstOrNull() ?: return
+        playSongs(songs, first, name, playlistId, ordered = true)
+    }
 
     private fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String, playlistId: String? = null, ordered: Boolean) {
         cancelPendingFullQueuePlayback()
@@ -3375,21 +3383,40 @@ class PlayerViewModel @Inject constructor(
         musicRepository.setFavoriteStatus(songId, isFavorite)
     }
 
+    private val favoriteToggleMutex = Mutex()
+
+    internal fun toggleOnlineFavorite(source: MusicSearchSource, track: OnlineTrack) {
+        viewModelScope.launch {
+            favoriteToggleMutex.withLock {
+                try {
+                    val song = withContext(dispatchers.io) {
+                        onlineSongMetadata(source, track)?.also {
+                            musicRepository.registerOnlineMusicQueue(listOf(it))
+                        }
+                    } ?: return@withLock
+                    musicRepository.toggleFavoriteStatus(song.id)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Could not save online favorite")
+                    sendToast(context.getString(R.string.pxl_track_like_error))
+                }
+            }
+        }
+    }
+
     fun toggleFavorite() {
         val currentSong = playbackStateHolder.stablePlayerState.value.currentSong ?: return
-        viewModelScope.launch {
-            val favoriteSongId = resolveFavoriteSongId(currentSong) ?: return@launch
-            val currentlyFavorite = favoriteSongIds.value.contains(favoriteSongId)
-            setFavoriteStatusEverywhere(favoriteSongId, !currentlyFavorite)
-        }
+        toggleFavoriteSpecificSong(currentSong)
     }
 
     fun toggleFavoriteSpecificSong(song: Song, removing: Boolean = false) {
         viewModelScope.launch {
-            val favoriteSongId = resolveFavoriteSongId(song) ?: return@launch
-            val currentlyFavorite = favoriteSongIds.value.contains(favoriteSongId)
-            val targetFavoriteState = if (removing) false else !currentlyFavorite
-            setFavoriteStatusEverywhere(favoriteSongId, targetFavoriteState)
+            favoriteToggleMutex.withLock {
+                val favoriteSongId = resolveFavoriteSongId(song) ?: return@withLock
+                if (removing) setFavoriteStatusEverywhere(favoriteSongId, false)
+                else musicRepository.toggleFavoriteStatus(favoriteSongId)
+            }
         }
     }
 
@@ -4138,6 +4165,23 @@ class PlayerViewModel @Inject constructor(
      */
     fun setSliderUiMounted(mounted: Boolean) {
         playbackStateHolder.setSliderUiMounted(mounted)
+    }
+
+    /** Handles a current list row without replacing its queue or changing screens. */
+    internal fun toggleCurrentSongPlayback(songId: String): Boolean {
+        val controller = mediaController?.takeIf { it.isConnected }
+        val mediaItem = controller?.currentMediaItem
+        if (controller == null || mediaItem == null) {
+            return stablePlayerState.value.currentSong?.id == songId
+        }
+        if (mediaItem.mediaId != songId) return false
+        if (controller.isPlaying || (controller.playbackState == Player.STATE_BUFFERING && controller.playWhenReady)) {
+            controller.pause()
+        } else {
+            if (controller.playbackState == Player.STATE_IDLE) controller.prepare()
+            controller.play()
+        }
+        return true
     }
 
     fun playPause() {

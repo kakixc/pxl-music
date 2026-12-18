@@ -1,0 +1,5 @@
+<resources>
+    <string name="pxl_about_maintainer_title">Maintainer</string>
+    <string name="pxl_about_maintainer_role">PXL Music maintainer</string>
+    <string name="pxl_about_upstream_credits">PixelPlayer credits</string>
+</resources>

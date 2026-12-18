@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="setcat_player_motion_blur_title">Motion Blur</string>
-    <string name="setcat_player_motion_blur_subtitle">Слегка размывает плеер при открытии и закрытии на Android 12 и новее</string>
+    <string name="setcat_player_motion_blur_subtitle">Добавляет размытие при быстрой прокрутке, перелистывании и переходах плеера на Android 12 и новее</string>
+    <string name="setcat_motion_blur_intensity">Интенсивность Motion Blur</string>
+    <string name="setcat_motion_blur_intensity_percent">%1$d%%</string>
     <string name="backup_confirm_export_pxpl">Экспорт .pxpl</string>
     <string name="backup_dialog_creating">Создание резервной копии</string>
     <string name="backup_dialog_restoring">Восстановление резервной копии</string>

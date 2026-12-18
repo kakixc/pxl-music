@@ -141,6 +141,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.CustomPresetsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.ReorderPresetsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.SavePresetDialog
 import com.lostf1sh.pixelplayeross.presentation.components.RenamePresetDialog
+import com.lostf1sh.pixelplayeross.presentation.components.pagerMotionBlur
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSyncedSliderState
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository.EqualizerViewMode
 import androidx.compose.material.icons.rounded.ViewQuilt
@@ -687,7 +688,7 @@ private fun BandSlidersSection(
 
                     HorizontalPager(
                         state = pagerState,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().pagerMotionBlur(pagerState)
                     ) { page ->
                         Row(
                             modifier = Modifier
@@ -1655,7 +1656,7 @@ private fun HybridBandSliders(
 
              HorizontalPager(
                  state = pagerState, 
-                 modifier = Modifier.fillMaxWidth(),
+                 modifier = Modifier.fillMaxWidth().pagerMotionBlur(pagerState),
                  userScrollEnabled = true,
                  verticalAlignment = Alignment.Top
              ) { page ->

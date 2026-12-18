@@ -15,6 +15,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnosticsController
 import com.lostf1sh.pixelplayeross.data.media.SongMetadataEditor
+import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.playlist.M3uSyncCoordinator
 import com.lostf1sh.pixelplayeross.data.repository.ArtistImageRepository
@@ -27,6 +28,7 @@ import com.lostf1sh.pixelplayeross.utils.CrashHandler
 import com.lostf1sh.pixelplayeross.utils.MediaMetadataRetrieverPool
 import com.lostf1sh.pixelplayeross.utils.PhoneOrientationPolicy
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -83,6 +85,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var songMetadataEditor: dagger.Lazy<SongMetadataEditor>
 
+    @Inject
+    lateinit var cloudOfflineRepository: dagger.Lazy<CloudOfflineRepository>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
@@ -98,6 +103,15 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
             // being killed mid-write) their edited audio back, and lists the ones the app can no
             // longer write to so the player can ask the user for access.
             startupScope.launch { songMetadataEditor.get().resumeInterruptedWriteBacks() }
+            startupScope.launch {
+                try {
+                    cloudOfflineRepository.get().restorePending()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.w(error, "Could not restore cloud downloads")
+                }
+            }
         }
 
         override fun onResume(owner: LifecycleOwner) {

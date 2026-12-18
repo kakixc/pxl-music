@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,8 +141,11 @@ fun EnhancedSongListItem(
     onLongPress: () -> Unit = {},
     onSwipeToQueue: (() -> Unit)? = null,
     onMoreOptionsClick: (Song) -> Unit,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    trailingControls: (@Composable () -> Unit)? = null,
 ) {
+    val latestOnClick by rememberUpdatedState(onClick)
+    val latestOnLongPress by rememberUpdatedState(onLongPress)
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(
@@ -317,13 +321,13 @@ fun EnhancedSongListItem(
                     detectTapGestures(
                         onTap = {
                             if (isSelectionMode) {
-                                onLongPress()
+                                latestOnLongPress()
                             } else {
-                                onClick()
+                                latestOnClick()
                             }
                         },
                         onLongPress = {
-                            onLongPress()
+                            latestOnLongPress()
                         }
                     )
                 },
@@ -417,8 +421,10 @@ fun EnhancedSongListItem(
                     )
                 }
                 
-                val showPlayingIndicator = isCurrentSong && !isSelectionMode
+                val showPlayingIndicator = isCurrentSong && !isSelectionMode && trailingControls == null
                 val showTrailingAction = showMoreOptionsButton && !isSelectionMode
+
+                if (!isSelectionMode) trailingControls?.invoke()
 
                 if (showPlayingIndicator) {
                      PlayingEqIcon(
